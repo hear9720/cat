@@ -1240,7 +1240,11 @@ export function syncInlineWardrobe(): void {
 export function initInlineWardrobe(h: InlineWardrobeHost): void {
   host = h;
 
-  btnSkinImportEl?.addEventListener('click', () => skinFileInputEl?.click());
+  btnSkinImportEl?.addEventListener('click', () => {
+    // 原生文件对话框会让菜单窗口失焦；先告诉 Rust 不要自动隐藏菜单
+    void invoke('set_wardrobe_keep_open', { keep: true }).catch(() => {});
+    skinFileInputEl?.click();
+  });
 
   btnSkinTemplateEl?.addEventListener('click', () => {
     void navigator.clipboard.writeText(OFFLINE_SKIN_TEMPLATE).then(
@@ -1258,7 +1262,10 @@ export function initInlineWardrobe(h: InlineWardrobeHost): void {
         if (skinCodeInputEl) skinCodeInputEl.value = text;
         return handleImportCode(skinCodeInputEl, skinStatusEl);
       })
-      .catch((err) => showStatus(skinStatusEl, `读取文件失败：${String(err)}`, 'err'));
+      .catch((err) => showStatus(skinStatusEl, `读取文件失败：${String(err)}`, 'err'))
+      .finally(() => {
+        void invoke('set_wardrobe_keep_open', { keep: false }).catch(() => {});
+      });
     skinFileInputEl.value = '';
   });
 

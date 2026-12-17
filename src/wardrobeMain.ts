@@ -1876,7 +1876,10 @@ function bindEvents(): void {
     void file.text().then((text) => {
       codeInputEl.value = text;
       return handleImportCode(codeInputEl, importStatusEl);
-    }).catch((err) => showStatus(importStatusEl, `读取文件失败：${String(err)}`, 'err'));
+    }).catch((err) => showStatus(importStatusEl, `读取文件失败：${String(err)}`, 'err'))
+      .finally(() => {
+        void invoke('set_wardrobe_keep_open', { keep: false }).catch(() => {});
+      });
     fileInputEl.value = '';
   });
 
@@ -1894,7 +1897,10 @@ function bindEvents(): void {
     });
   });
 
-  btnImportEl.addEventListener('click', () => fileInputEl?.click());
+  btnImportEl.addEventListener('click', () => {
+    void invoke('set_wardrobe_keep_open', { keep: true }).catch(() => {});
+    fileInputEl?.click();
+  });
   codeInputEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();

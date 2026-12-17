@@ -1012,6 +1012,7 @@ export function initInlineSkills(nextHost: InlineSkillsHost): void {
     );
   });
   document.getElementById('btn-local-skill-import')?.addEventListener('click', () => {
+    void invoke('set_wardrobe_keep_open', { keep: true }).catch(() => {});
     localSkillFileEl?.click();
   });
   localSkillFileEl?.addEventListener('change', () => {
@@ -1021,7 +1022,10 @@ export function initInlineSkills(nextHost: InlineSkillsHost): void {
       .text()
       .then((raw) => invoke('import_local_skill', { rawPack: raw }))
       .then(() => showLocalStatus('技能已导入并启用，可在下方技能列表里打开查看。', 'ok'))
-      .catch((err) => showLocalStatus(`导入失败：${String(err)}`, 'err'));
+      .catch((err) => showLocalStatus(`导入失败：${String(err)}`, 'err'))
+      .finally(() => {
+        void invoke('set_wardrobe_keep_open', { keep: false }).catch(() => {});
+      });
     localSkillFileEl.value = '';
   });
 
