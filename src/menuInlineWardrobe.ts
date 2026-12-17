@@ -983,12 +983,26 @@ function renderImportedSkins(): void {
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
     editBtn.className = 'inline-chip-icon-btn';
-    editBtn.title = '在捏猫工坊中编辑';
-    editBtn.setAttribute('aria-label', 'Edit in studio');
+    editBtn.title = '修改名称';
+    editBtn.setAttribute('aria-label', '修改名称');
     editBtn.innerHTML = ICON_PEN_SVG;
-    editBtn.addEventListener('click', (e) => {
+    editBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
-      void editImportedSkinInStudio(imp);
+      if (!host?.isTauri()) return;
+      const nextName = window.prompt('修改角色名称', imp.name || imp.skin?.name || imp.id);
+      if (nextName === null) return;
+      try {
+        const nextWardrobe = await invoke<WardrobeState>('rename_wardrobe_skin', {
+          id: imp.id,
+          name: nextName,
+        });
+        wardrobe = nextWardrobe;
+        lastRenderedSkinsSig = '';
+        renderImportedSkins();
+        showStatus(skinStatusEl, '名称已修改', 'ok');
+      } catch (err) {
+        showStatus(skinStatusEl, err instanceof Error ? err.message : String(err), 'err');
+      }
     });
     row.appendChild(editBtn);
 

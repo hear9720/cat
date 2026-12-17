@@ -3702,6 +3702,42 @@ async fn delete_wardrobe_skin(
 }
 
 #[tauri::command]
+async fn rename_wardrobe_skin(
+    app: AppHandle,
+    id: String,
+    name: String,
+) -> Result<wardrobe::WardrobeState, String> {
+    let clean_name = name.trim().to_string();
+    if clean_name.is_empty() {
+        return Err("名称不能为空".to_string());
+    }
+    if clean_name.chars().count() > 32 {
+        return Err("名称最多 32 个字符".to_string());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let clean_id = sanitize_cat_id(&id);
+        let snapshot = {
+            let mut w = state.wardrobe.lock().unwrap();
+            let skin = w
+                .imported_skins
+                .iter_mut()
+                .find(|s| s.id == clean_id)
+                .ok_or_else(|| "未找到该角色".to_string())?;
+            skin.name = clean_name.clone();
+            skin.skin.name = clean_name;
+            wardrobe::save_wardrobe_state(&w)?;
+            w.clone()
+        };
+        let _ = app.emit("kuro-cats", all_cats());
+        let _ = app.emit("kuro-wardrobe", snapshot.clone());
+        Ok(snapshot)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn set_active_wardrobe_accessories(
     app: AppHandle,
     accessories: serde_json::Value,
@@ -12705,6 +12741,7 @@ pub fn run() {
             import_wardrobe_skin,
             apply_wardrobe_skin,
             delete_wardrobe_skin,
+            rename_wardrobe_skin,
             set_active_wardrobe_accessories,
             import_wardrobe_accessory,
             delete_wardrobe_accessory,
