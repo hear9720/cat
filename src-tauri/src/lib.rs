@@ -1181,7 +1181,9 @@ static APP_SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
 static APP_HANDLE_FOR_SHUTDOWN: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
 
 pub(crate) fn should_hide_desktop_pet(s: &AppSettings) -> bool {
-    (s.obs_enabled && s.obs_hide_pet) || (s.live_capture_enabled && s.live_hide_pet)
+    let _ = s;
+    // 离线版：直播推流模块已移除，桌面猫永不因推流设置隐藏。
+    false
 }
 
 pub fn shutdown_pet_windows() {
@@ -1208,6 +1210,8 @@ pub fn shutdown_pet_windows() {
 /// Always builds new WebView2 windows on a background thread guarded by `live_creating` so
 /// synchronous Tauri commands and tray menu handlers never deadlock the Windows UI message loop.
 pub fn sync_live_capture_window(app: &AppHandle, enabled: bool, layout: &str) {
+    let _ = (app, enabled, layout);
+    return;
     if !enabled {
         LIVE_WINDOW_OPEN.store(false, Ordering::Release);
         if let Some(w) = app.get_webview_window("live") {
@@ -1350,6 +1354,8 @@ pub fn sync_live_capture_window(app: &AppHandle, enabled: bool, layout: &str) {
 
 #[tauri::command]
 async fn close_live_capture_window(app: AppHandle) {
+    let _ = app;
+    return;
     let state = app.state::<AppState>();
     let updated = {
         let mut s = state.settings.lock().unwrap();

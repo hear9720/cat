@@ -182,6 +182,8 @@ impl Drop for ClientGuard {
 }
 
 pub fn obs_url(port: u16) -> String {
+    let _ = port;
+    return String::new();
     let p = if port == 0 { 27421 } else { port };
     format!("http://127.0.0.1:{}/obs", p)
 }
@@ -294,6 +296,8 @@ fn stop_locked(slot: &mut Option<ObsServerControl>) {
 
 /// Starts, stops, or restarts the local OBS Browser Source server to match `enabled` & `port`.
 pub fn sync_obs_server(app: &AppHandle, enabled: bool, port: u16) {
+    let _ = (app, enabled, port);
+    return;
     ensure_wardrobe_event_bridge(app);
     let actual_port = if port == 0 { 27421 } else { port };
     let mut slot = control_slot().lock().unwrap();
@@ -359,6 +363,7 @@ pub fn sync_obs_server(app: &AppHandle, enabled: bool, port: u16) {
 }
 
 pub fn shutdown_obs_server() {
+    return;
     let mut slot = control_slot().lock().unwrap();
     stop_locked(&mut slot);
 }
