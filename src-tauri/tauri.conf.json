@@ -36,7 +36,7 @@
     "active": true,
     "targets": "all",
     "publisher": "KuroCat",
-    "copyright": "Copyright (c) 2026 Kevin Hao (KuroCat Contributors). MIT License.",
+    "copyright": " ",
     "shortDescription": "Minimalist desktop cat typing & mouse companion",
     "icon": [
       "icons/32x32.png",

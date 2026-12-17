@@ -1,3 +1,6 @@
+; 离线版：精简欢迎页文本，去掉“请先关闭其他所有应用程序”提示
+!define MUI_WELCOMEPAGE_TEXT "此程序将引导你完成 KuroCat 的安装。$\r$\n$\r$\n点击 [下一步(N)] 继续。"
+
 !macro NSIS_HOOK_PREINSTALL
   ; Fix #73 & #74: Close any running KuroCat.exe (including legacy <=v5.1.1 copies
   ; running from another folder or portable path) and eliminate "Error opening file
