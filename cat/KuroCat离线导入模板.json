@@ -1,0 +1,52 @@
+{
+  "_使用说明": [
+    "1. 让 AI 生成透明背景 PNG，建议 512x512 或 1024x1024。",
+    "2. 把 PNG 转成 base64，格式必须是 data:image/png;base64,后面紧跟 base64 字符串（中间别换行、别有空格）。",
+    "3. 替换下面 base / blink / happy 三层的 PASTE_BASE64_HERE。至少填 base，blink/happy 可填同一张图。",
+    "4. 保存为 .json。现有 KuroCat 的「+导入」输入框支持直接粘贴以 { 开头的完整 JSON，不需要联网。",
+    "5. 导入后角色会以 sprite_2d 方式离线显示；素材只会写进本机 wardrobe-skins 目录。"
+  ],
+  "kind": "kurocat_skin_package",
+  "schemaVersion": 1,
+  "id": "my-ai-cat-2d",
+  "shortCode": "KC2D-MYAI",
+  "title": "我的AI猫",
+  "author": "我",
+  "description": "纯本地导入，不依赖皮肤广场",
+  "characterKind": "sprite_2d",
+  "characterType": "cat",
+  "dimensions": ["2d"],
+  "preferredMode": "2d",
+  "skin": {
+    "id": "my-ai-cat-2d",
+    "name": "我的AI猫",
+    "emoji": "🐱",
+    "furColor": "#2b2b2b",
+    "eyeColorTop": "#d4f044",
+    "eyeColorBottom": "#a8c030"
+  },
+  "accessories": {
+    "headTop": null,
+    "face": null,
+    "neck": null
+  },
+  "sprite2d": {
+    "showKuroKeyboard": true,
+    "canvasWidth": 512,
+    "canvasHeight": 512,
+    "layers": {
+      "base": {
+        "assetId": "local-base",
+        "dataUrl": "data:image/png;base64,PASTE_BASE64_HERE"
+      },
+      "blink": {
+        "assetId": "local-blink",
+        "dataUrl": "data:image/png;base64,PASTE_BASE64_HERE"
+      },
+      "happy": {
+        "assetId": "local-happy",
+        "dataUrl": "data:image/png;base64,PASTE_BASE64_HERE"
+      }
+    }
+  }
+}
