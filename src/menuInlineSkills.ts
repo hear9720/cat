@@ -90,6 +90,7 @@ const LOCAL_SKILL_TEMPLATE = JSON.stringify(
       'manifest.permissions 只能从 storage.local、pet.react、pet.snapshot、pet.meta、pet.memory、activity.daily_stats、system.status、pet.reminder、image.export、file.local 中选，不允许 system.shell。',
       '保持 schemaVersion、apiVersion、minClientVersion、code 前缀不变；改写 id、manifest 里的名称/介绍/权限，以及 bundleHtml。',
       '不要引用任何外部网址、CDN 或远程脚本；所有 HTML/CSS/JS 都写在 bundleHtml 字符串里。',
+      '如果技能需要图片或模型，直接用 base64 data URL 内嵌，不要写 http(s) 地址；输出前检查 JSON 可解析、bundleHtml 不含占位符。',
     ].join('\n'),
     schemaVersion: 1,
     id: 'my-local-skill',
