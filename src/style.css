@@ -4948,4 +4948,9 @@ html.win7-ulw-mode .inline-wardrobe-strip {
   transform: scale(0.92);
 }
 
+/* 离线版：通用隐藏类，确保隐藏的文件输入框不再显示原生“选择文件/未选择文件”控件 */
+.hidden {
+  display: none !important;
+}
+
 
