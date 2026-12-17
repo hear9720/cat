@@ -81,6 +81,42 @@ interface DailyActivityMini {
   clockOutAt: string | null;
 }
 
+const LOCAL_SKILL_TEMPLATE = JSON.stringify(
+  {
+    _提示词: [
+      '你是 KuroCat 离线技能生成器。用户会描述他想要的桌面互动技能。',
+      '只输出一个合法 JSON 对象，不要 Markdown、不要解释、不要代码块。',
+      'bundleHtml 必须是一段完整 HTML 字符串，里面可以用 window.KuroSkill 调用本地能力，例如 KuroSkill.pet.react("happy")、KuroSkill.storage.set/get、KuroSkill.bubble.show。',
+      'manifest.permissions 只能从 storage.local、pet.react、pet.snapshot、pet.meta、pet.memory、activity.daily_stats、system.status、pet.reminder、image.export、file.local 中选，不允许 system.shell。',
+      '保持 schemaVersion、apiVersion、minClientVersion、code 前缀不变；改写 id、manifest 里的名称/介绍/权限，以及 bundleHtml。',
+      '不要引用任何外部网址、CDN 或远程脚本；所有 HTML/CSS/JS 都写在 bundleHtml 字符串里。',
+    ].join('\n'),
+    schemaVersion: 1,
+    id: 'my-local-skill',
+    code: 'KCS-MY-SKILL',
+    version: '1.0.0',
+    apiVersion: 1,
+    minClientVersion: '5.2.5',
+    author: '我',
+    manifest: {
+      name: { 'zh-CN': '我的本地技能' },
+      tagline: { 'zh-CN': '离线生成，本地运行' },
+      permissions: ['storage.local', 'pet.react'],
+      iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2l7 7-7 13L5 9z"/></svg>',
+      window: { width: 420, height: 640, resizable: true },
+    },
+    bundleHtml:
+      '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><title>我的本地技能</title>' +
+      '<style>body{font-family:"Microsoft YaHei",sans-serif;padding:20px;color:#eee;background:#18181c}</style></head>' +
+      '<body><h3>我的本地技能</h3><button id="hi">摸摸猫</button><pre id="out"></pre>' +
+      '<script>document.getElementById("hi").onclick=async()=>{await window.KuroSkill.pet.react("happy");' +
+      'document.getElementById("out").textContent=JSON.stringify(await window.KuroSkill.pet.getMeta(),null,2);};<\/script>' +
+      '</body></html>',
+  },
+  null,
+  2,
+);
+
 export interface InlineSkillsHost {
   isTauri: () => boolean;
   onLayoutChanged?: () => void;
@@ -960,6 +996,34 @@ export function initInlineSkills(nextHost: InlineSkillsHost): void {
   codeInputEl = document.getElementById('inline-skill-code-input') as HTMLInputElement | null;
   importSubmitBtn = document.getElementById('btn-inline-skill-import') as HTMLButtonElement | null;
   statusEl = document.getElementById('inline-skill-status');
+
+  const localStatusEl = document.getElementById('inline-local-skill-status');
+  const localSkillFileEl = document.getElementById('local-skill-json-file') as HTMLInputElement | null;
+  const showLocalStatus = (msg: string, kind: 'info' | 'ok' | 'err' = 'info') => {
+    if (!localStatusEl) return;
+    localStatusEl.textContent = msg;
+    localStatusEl.dataset.kind = kind;
+    localStatusEl.classList.remove('hidden');
+  };
+  document.getElementById('btn-local-skill-template')?.addEventListener('click', () => {
+    void navigator.clipboard.writeText(LOCAL_SKILL_TEMPLATE).then(
+      () => showLocalStatus('技能模板提示词已复制。把你的想法发给 AI，按提示生成技能 JSON 后点「导入技能 JSON」。', 'ok'),
+      () => showLocalStatus('剪贴板不可用，请手动复制模板。', 'err'),
+    );
+  });
+  document.getElementById('btn-local-skill-import')?.addEventListener('click', () => {
+    localSkillFileEl?.click();
+  });
+  localSkillFileEl?.addEventListener('change', () => {
+    const file = localSkillFileEl.files?.[0];
+    if (!file) return;
+    void file
+      .text()
+      .then((raw) => invoke('import_local_skill', { rawPack: raw }))
+      .then(() => showLocalStatus('技能已导入并启用，可在下方技能列表里打开查看。', 'ok'))
+      .catch((err) => showLocalStatus(`导入失败：${String(err)}`, 'err'));
+    localSkillFileEl.value = '';
+  });
 
   updateAllBtn?.addEventListener('click', (ev) => {
     ev.stopPropagation();

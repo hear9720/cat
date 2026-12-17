@@ -1024,6 +1024,139 @@ fn commit_verified_skill_pack(
     Ok((meta, updated, idx.skills))
 }
 
+/// 离线版：从用户粘贴的完整技能包 JSON 安装技能，不访问任何网络。
+pub fn install_local_skill_pack(raw_pack: &str) -> Result<SkillInstallResult, String> {
+    if raw_pack.len() > MAX_SKILL_PACK_BYTES {
+        return Err("技能包过大（上限 2 MB）".to_string());
+    }
+    let pkg: SkillPackage = serde_json::from_str(raw_pack)
+        .map_err(|e| format!("技能 JSON 格式无效：{e}"))?;
+    let clean_id = sanitize_skill_id(&pkg.id);
+    if clean_id.is_empty() {
+        return Err("技能 ID 无效".to_string());
+    }
+    if pkg.api_version == 0 || pkg.api_version > SUPPORTED_SKILL_API_VERSION {
+        return Err(format!("技能 API 版本 {} 不受支持", pkg.api_version));
+    }
+    let cur = crate::updater::parse_semver(crate::updater::CURRENT_VERSION);
+    let need = crate::updater::parse_semver(&pkg.min_client_version);
+    if need > cur {
+        return Err(format!("该技能需要 KuroCat v{} 及以上", pkg.min_client_version));
+    }
+    let manifest = pkg
+        .manifest
+        .as_object()
+        .ok_or_else(|| "manifest 必须是 JSON 对象".to_string())?;
+
+    let read_map = |key: &str| -> BTreeMap<String, String> {
+        match manifest.get(key) {
+            Some(serde_json::Value::Object(m)) => m
+                .iter()
+                .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+                .collect(),
+            Some(serde_json::Value::String(s)) => {
+                let mut m = BTreeMap::new();
+                m.insert("zh-CN".to_string(), s.clone());
+                m
+            }
+            _ => BTreeMap::new(),
+        }
+    };
+
+    let code = manifest
+        .get("code")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&pkg.code)
+        .to_ascii_uppercase();
+    if !code.starts_with("KCS-") {
+        return Err("技能码必须以 KCS- 开头".to_string());
+    }
+    let version = manifest
+        .get("version")
+        .and_then(|v| v.as_str())
+        .unwrap_or(&pkg.version)
+        .to_string();
+    let author = manifest
+        .get("author")
+        .and_then(|v| v.as_str())
+        .unwrap_or("本地作者")
+        .to_string();
+    let permissions: Vec<String> = manifest
+        .get("permissions")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                .collect()
+        })
+        .unwrap_or_default();
+    for perm in &permissions {
+        if !ALLOWED_PERMISSIONS.contains(&perm.as_str()) {
+            return Err(format!("技能声明了不允许的权限：{}", perm));
+        }
+    }
+    let icon_svg = manifest
+        .get("iconSvg")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let window: SkillWindowSpec = manifest
+        .get("window")
+        .cloned()
+        .map(|v| serde_json::from_value(v).unwrap_or_default())
+        .unwrap_or_default();
+
+    if pkg.bundle_html.trim().is_empty() {
+        return Err("bundleHtml 不能为空".to_string());
+    }
+
+    let _guard = skills_lock()
+        .lock()
+        .map_err(|_| "Skills lock poisoned".to_string())?;
+    write_file_atomic(&pack_file_path(&clean_id), raw_pack.as_bytes())?;
+
+    let mut idx = load_installed_index_unlocked();
+    let existing_pos = idx.skills.iter().position(|s| s.id == clean_id);
+    let prev_enabled = existing_pos.map(|p| idx.skills[p].enabled).unwrap_or(true);
+    let updated = existing_pos.is_some();
+    let meta = InstalledSkillMeta {
+        id: clean_id.clone(),
+        code,
+        version,
+        api_version: pkg.api_version,
+        min_client_version: pkg.min_client_version.clone(),
+        author,
+        official: false,
+        enabled: prev_enabled,
+        permissions,
+        name: read_map("name"),
+        tagline: read_map("tagline"),
+        source_url: String::new(),
+        icon_svg,
+        pack_sha256: crate::updater::sha256_hex(raw_pack.as_bytes()),
+        installed_source: "local-json".to_string(),
+        installed_at: now_unix_secs(),
+        window,
+    };
+    if let Some(pos) = existing_pos {
+        idx.skills[pos] = meta.clone();
+    } else {
+        idx.skills.push(meta.clone());
+    }
+    save_installed_index_unlocked(&idx)?;
+    let tracking =
+        has_enabled_activity_skill(&idx) || crate::companion_memory::wants_activity_tracking();
+    crate::activity_stats::set_tracking_enabled(tracking);
+    let installed = idx.skills;
+    Ok(SkillInstallResult {
+        skill: meta,
+        updated,
+        mirror_used: "local-json".to_string(),
+        installed,
+    })
+}
+
 pub fn install_skill_by_code(raw_code: &str) -> Result<SkillInstallResult, String> {
     let _ = raw_code;
     return Err("离线版不支持在线安装技能".to_string());

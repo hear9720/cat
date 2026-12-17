@@ -1,52 +1,43 @@
 {
-  "_使用说明": [
-    "1. 让 AI 生成透明背景 PNG，建议 512x512 或 1024x1024。",
-    "2. 把 PNG 转成 base64，格式必须是 data:image/png;base64,后面紧跟 base64 字符串（中间别换行、别有空格）。",
-    "3. 替换下面 base / blink / happy 三层的 PASTE_BASE64_HERE。至少填 base，blink/happy 可填同一张图。",
-    "4. 保存为 .json。现有 KuroCat 的「+导入」输入框支持直接粘贴以 { 开头的完整 JSON，不需要联网。",
-    "5. 导入后角色会以 sprite_2d 方式离线显示；素材只会写进本机 wardrobe-skins 目录。"
+  "_提示词": [
+    "你是 KuroCat 离线 3D 角色生成器。用户会提供一张宠物照片。",
+    "只输出一个合法 JSON 对象，不要 Markdown、不要解释、不要代码块。",
+    "根据照片里的毛色、花纹、耳朵、脸型、体型，重写 title、skin 和 procedural3d.primitives。",
+    "每个 primitive 用 mount(body/head/leftArm/rightArm/tail/prop)、shape(sphere/ellipsoid/box/roundedBox/cylinder/cone/torus/capsule)、pos/rot/scale、color、roughness 描述。",
+    "至少包含身体、头、两只耳朵、眼睛、鼻子、尾巴；颜色一律用 #RRGGBB。",
+    "保持 kind、schemaVersion、id、shortCode、characterKind、dimensions、preferredMode 不变。",
+    "不要引用任何网络图片或 URL，所有外观信息必须写进 JSON。"
   ],
   "kind": "kurocat_skin_package",
   "schemaVersion": 1,
-  "id": "my-ai-cat-2d",
-  "shortCode": "KC2D-MYAI",
-  "title": "我的AI猫",
+  "id": "my-pet-3d",
+  "shortCode": "KC3D-PETAI",
+  "title": "我的宠物3D",
   "author": "我",
-  "description": "纯本地导入，不依赖皮肤广场",
-  "characterKind": "sprite_2d",
+  "description": "由 AI 根据宠物照片生成，纯本地离线角色",
+  "characterKind": "procedural_3d",
   "characterType": "cat",
-  "dimensions": ["2d"],
-  "preferredMode": "2d",
+  "dimensions": ["3d"],
+  "preferredMode": "3d",
   "skin": {
-    "id": "my-ai-cat-2d",
-    "name": "我的AI猫",
+    "id": "my-pet-3d",
+    "name": "我的宠物3D",
     "emoji": "🐱",
-    "furColor": "#2b2b2b",
-    "eyeColorTop": "#d4f044",
-    "eyeColorBottom": "#a8c030"
+    "furColor": "#c98a4b",
+    "eyeColorTop": "#e8d44d",
+    "eyeColorBottom": "#b9a32c"
   },
-  "accessories": {
-    "headTop": null,
-    "face": null,
-    "neck": null
-  },
-  "sprite2d": {
-    "showKuroKeyboard": true,
-    "canvasWidth": 512,
-    "canvasHeight": 512,
-    "layers": {
-      "base": {
-        "assetId": "local-base",
-        "dataUrl": "data:image/png;base64,PASTE_BASE64_HERE"
-      },
-      "blink": {
-        "assetId": "local-blink",
-        "dataUrl": "data:image/png;base64,PASTE_BASE64_HERE"
-      },
-      "happy": {
-        "assetId": "local-happy",
-        "dataUrl": "data:image/png;base64,PASTE_BASE64_HERE"
-      }
-    }
+  "accessories": { "headTop": null, "face": null, "neck": null },
+  "procedural3d": {
+    "primitives": [
+      { "mount": "body", "shape": "ellipsoid", "pos": [0, 0, 0], "scale": [0.5, 0.7, 0.42], "color": "#c98a4b", "roughness": 0.82 },
+      { "mount": "head", "shape": "sphere", "pos": [0, 0.88, 0], "scale": [0.42, 0.4, 0.4], "color": "#c98a4b", "roughness": 0.82 },
+      { "mount": "head", "shape": "cone", "pos": [-0.24, 1.18, 0], "rot": [0, 0, 0.2], "scale": [0.16, 0.28, 0.16], "color": "#c98a4b" },
+      { "mount": "head", "shape": "cone", "pos": [0.24, 1.18, 0], "rot": [0, 0, -0.2], "scale": [0.16, 0.28, 0.16], "color": "#c98a4b" },
+      { "mount": "head", "shape": "sphere", "pos": [-0.16, 0.94, 0.36], "scale": [0.07, 0.09, 0.04], "color": "#e8d44d" },
+      { "mount": "head", "shape": "sphere", "pos": [0.16, 0.94, 0.36], "scale": [0.07, 0.09, 0.04], "color": "#e8d44d" },
+      { "mount": "head", "shape": "ellipsoid", "pos": [0, 0.79, 0.39], "scale": [0.06, 0.045, 0.04], "color": "#e08a8a" },
+      { "mount": "tail", "shape": "capsule", "pos": [0, 0.2, -0.45], "rot": [0.5, 0, 0], "scale": [0.09, 0.45, 0.09], "color": "#c98a4b" }
+    ]
   }
 }

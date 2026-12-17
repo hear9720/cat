@@ -499,54 +499,23 @@
 
           <!-- Permanent Bottom Sticky Dock: Skin Plaza Studio & Unified Code Import (matches Interact tab!) -->
           <div class="inline-wardrobe-strip" id="inline-wardrobe-strip">
-            <div class="inline-import-drawer hidden" id="inline-skin-import-drawer">
-              <div class="inline-import-row">
-                <input
-                  type="text"
-                  id="inline-skin-code-input"
-                  class="nametag-input inline-code-input"
-                  data-i18n-placeholder="menu.inline_import_placeholder"
-                  placeholder="粘贴皮肤码（KC2D-/KC3D-）或饰品码（KCA-）…"
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <button
-                  type="button"
-                  class="inline-import-submit-btn"
-                  id="btn-inline-skin-import"
-                  data-i18n="menu.inline_import_submit"
-                >导入</button>
-              </div>
-              <div class="wardrobe-status-msg hidden" id="inline-skin-status" role="status"></div>
-            </div>
+            <div class="wardrobe-status-msg hidden" id="inline-skin-status" role="status"></div>
+            <input type="text" id="inline-skin-code-input" class="hidden" autocomplete="off" />
+            <input type="file" id="inline-skin-json-file" accept=".json,application/json" class="hidden" />
 
             <div class="inline-wardrobe-bar" id="inline-wardrobe-bar">
               <button
                 class="inline-wardrobe-mini-btn"
                 id="btn-inline-skin-template"
                 type="button"
-                title="复制本地 JSON 模板到剪贴板"
-              >复制模板</button>
+                title="复制角色模板提示词给 AI，根据宠物图片生成 3D 角色 JSON"
+              >复制角色模板</button>
               <button
                 class="inline-wardrobe-mini-btn"
-                id="btn-inline-skin-file"
+                id="btn-inline-skin-import"
                 type="button"
-                title="选择本地角色 JSON 文件导入（完全离线）"
-              >选择 JSON 文件</button>
-              <input
-                type="file"
-                id="inline-skin-json-file"
-                accept=".json,application/json"
-                class="hidden"
-              />
-              <button
-                class="inline-wardrobe-mini-btn"
-                id="btn-inline-skin-import-toggle"
-                type="button"
-                data-i18n="menu.inline_import_btn"
-                data-i18n-title="menu.inline_import_title"
-                title="粘贴完整的本地角色 JSON"
-              >+ 导入</button>
+                title="选择 AI 生成的角色 JSON 文件并直接导入"
+              >导入 JSON</button>
             </div>
           </div>
         </div>
@@ -1016,6 +985,12 @@
                 <span class="breed-count-badge" id="inline-skills-count">0</span>
               </span>
             </div>
+            <div class="wardrobe-import-row">
+              <button type="button" class="wardrobe-link-btn" id="btn-local-skill-template">复制技能模板</button>
+              <button type="button" class="wardrobe-primary-btn" id="btn-local-skill-import">导入技能 JSON</button>
+              <input type="file" id="local-skill-json-file" accept=".json,application/json" class="hidden" />
+            </div>
+            <div class="wardrobe-status-msg hidden" id="inline-local-skill-status" role="status"></div>
             <div class="interact-mode-grid inline-skills-grid" id="inline-skills-list"></div>
           </section>
 

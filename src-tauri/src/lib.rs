@@ -3917,6 +3917,18 @@ fn piano_delete_score(app: AppHandle, id: String) -> Result<piano_scores::PianoS
 }
 
 #[tauri::command]
+async fn import_local_skill(
+    app: AppHandle,
+    raw_pack: String,
+) -> Result<skills::SkillInstallResult, String> {
+    let res = tauri::async_runtime::spawn_blocking(move || skills::install_local_skill_pack(&raw_pack))
+        .await
+        .map_err(|e| format!("技能导入任务异常: {e}"))??;
+    let _ = app.emit("kuro-skills-updated", &res.installed);
+    Ok(res)
+}
+
+#[tauri::command]
 async fn skills_install(app: AppHandle, code: String) -> Result<skills::SkillInstallResult, String> {
     let res = tauri::async_runtime::spawn_blocking(move || skills::install_skill_by_code(&code))
         .await
@@ -12705,6 +12717,7 @@ pub fn run() {
             piano_list_scores,
             piano_delete_score,
             skills_install,
+            import_local_skill,
             skills_get_cached_updates,
             skills_check_updates,
             skills_update_one,

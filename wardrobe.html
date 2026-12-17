@@ -63,21 +63,11 @@
             <div class="card-head">
               <span class="card-title">导入本地 JSON 角色</span>
             </div>
+            <input type="text" id="wardrobe-code-input" class="hidden" autocomplete="off" />
+            <input type="file" id="wardrobe-json-file" accept=".json,application/json" class="hidden" />
             <div class="wardrobe-import-row">
-              <input
-                type="text"
-                id="wardrobe-code-input"
-                class="nametag-input wardrobe-code-input"
-                placeholder="粘贴以 { 开头的本地角色 JSON…"
-                autocomplete="off"
-                spellcheck="false"
-              />
-              <button type="button" class="wardrobe-primary-btn" id="btn-wardrobe-import">导入</button>
-            </div>
-            <div class="wardrobe-import-row">
-              <button type="button" class="wardrobe-link-btn" id="btn-wardrobe-template">复制模板</button>
-              <button type="button" class="wardrobe-link-btn" id="btn-wardrobe-file">选择 JSON 文件</button>
-              <input type="file" id="wardrobe-json-file" accept=".json,application/json" class="hidden" />
+              <button type="button" class="wardrobe-link-btn" id="btn-wardrobe-template">复制角色模板</button>
+              <button type="button" class="wardrobe-primary-btn" id="btn-wardrobe-import">导入 JSON</button>
             </div>
             <div class="wardrobe-status-msg hidden" id="wardrobe-import-status" role="status"></div>
           </section>

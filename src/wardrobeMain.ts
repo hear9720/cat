@@ -1864,14 +1864,12 @@ async function refreshFromBackend(): Promise<void> {
 function bindEvents(): void {
   document.getElementById('btn-close-wardrobe')?.addEventListener('click', closeWardrobe);
   document.getElementById('btn-wardrobe-template')?.addEventListener('click', () => {
-    codeInputEl.value = OFFLINE_SKIN_TEMPLATE;
     void navigator.clipboard.writeText(OFFLINE_SKIN_TEMPLATE).then(
-      () => showStatus(importStatusEl, '模板已复制到剪贴板，也已填入输入框。', 'ok'),
-      () => showStatus(importStatusEl, '模板已填入输入框；剪贴板不可用，请手动复制。', 'info'),
+      () => showStatus(importStatusEl, '角色模板提示词已复制。把宠物图片发给 AI，按提示生成 JSON 后点「导入 JSON」。', 'ok'),
+      () => showStatus(importStatusEl, '剪贴板不可用，请手动复制模板。', 'err'),
     );
   });
   const fileInputEl = document.getElementById('wardrobe-json-file') as HTMLInputElement | null;
-  document.getElementById('btn-wardrobe-file')?.addEventListener('click', () => fileInputEl?.click());
   fileInputEl?.addEventListener('change', () => {
     const file = fileInputEl.files?.[0];
     if (!file) return;
@@ -1896,7 +1894,7 @@ function bindEvents(): void {
     });
   });
 
-  btnImportEl.addEventListener('click', () => void handleImportCode(codeInputEl, importStatusEl));
+  btnImportEl.addEventListener('click', () => fileInputEl?.click());
   codeInputEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();

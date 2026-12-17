@@ -29,35 +29,46 @@ import {
 
 export const OFFLINE_SKIN_TEMPLATE = JSON.stringify(
   {
+    _提示词: [
+      '你是 KuroCat 离线 3D 角色生成器。用户会提供一张宠物照片。',
+      '只输出一个合法 JSON 对象，不要 Markdown、不要解释、不要代码块。',
+      '根据照片里的毛色、花纹、耳朵、脸型、体型，重写 title、skin 和 procedural3d.primitives。',
+      '每个 primitive 用 mount(body/head/leftArm/rightArm/tail/prop)、shape(sphere/ellipsoid/box/roundedBox/cylinder/cone/torus/capsule)、pos/rot/scale、color、roughness 描述。',
+      '至少包含身体、头、两只耳朵、眼睛、鼻子、尾巴；颜色一律用 #RRGGBB。',
+      '保持 kind、schemaVersion、id、shortCode、characterKind、dimensions、preferredMode 不变。',
+      '不要引用任何网络图片或 URL，所有外观信息必须写进 JSON。',
+    ].join('\n'),
     kind: 'kurocat_skin_package',
     schemaVersion: 1,
-    id: 'my-ai-cat-2d',
-    shortCode: 'KC2D-MYAI',
-    title: '我的AI猫',
+    id: 'my-pet-3d',
+    shortCode: 'KC3D-PETAI',
+    title: '我的宠物3D',
     author: '我',
-    description: '纯本地导入，不依赖皮肤广场',
-    characterKind: 'sprite_2d',
+    description: '由 AI 根据宠物照片生成，纯本地离线角色',
+    characterKind: 'procedural_3d',
     characterType: 'cat',
-    dimensions: ['2d'],
-    preferredMode: '2d',
+    dimensions: ['3d'],
+    preferredMode: '3d',
     skin: {
-      id: 'my-ai-cat-2d',
-      name: '我的AI猫',
+      id: 'my-pet-3d',
+      name: '我的宠物3D',
       emoji: '🐱',
-      furColor: '#2b2b2b',
-      eyeColorTop: '#d4f044',
-      eyeColorBottom: '#a8c030',
+      furColor: '#c98a4b',
+      eyeColorTop: '#e8d44d',
+      eyeColorBottom: '#b9a32c',
     },
     accessories: { headTop: null, face: null, neck: null },
-    sprite2d: {
-      showKuroKeyboard: true,
-      canvasWidth: 512,
-      canvasHeight: 512,
-      layers: {
-        base: { assetId: 'local-base', dataUrl: 'data:image/png;base64,PASTE_BASE64_HERE' },
-        blink: { assetId: 'local-blink', dataUrl: 'data:image/png;base64,PASTE_BASE64_HERE' },
-        happy: { assetId: 'local-happy', dataUrl: 'data:image/png;base64,PASTE_BASE64_HERE' },
-      },
+    procedural3d: {
+      primitives: [
+        { mount: 'body', shape: 'ellipsoid', pos: [0, 0, 0], scale: [0.5, 0.7, 0.42], color: '#c98a4b', roughness: 0.82 },
+        { mount: 'head', shape: 'sphere', pos: [0, 0.88, 0], scale: [0.42, 0.4, 0.4], color: '#c98a4b', roughness: 0.82 },
+        { mount: 'head', shape: 'cone', pos: [-0.24, 1.18, 0], rot: [0, 0, 0.2], scale: [0.16, 0.28, 0.16], color: '#c98a4b' },
+        { mount: 'head', shape: 'cone', pos: [0.24, 1.18, 0], rot: [0, 0, -0.2], scale: [0.16, 0.28, 0.16], color: '#c98a4b' },
+        { mount: 'head', shape: 'sphere', pos: [-0.16, 0.94, 0.36], scale: [0.07, 0.09, 0.04], color: '#e8d44d' },
+        { mount: 'head', shape: 'sphere', pos: [0.16, 0.94, 0.36], scale: [0.07, 0.09, 0.04], color: '#e8d44d' },
+        { mount: 'head', shape: 'ellipsoid', pos: [0, 0.79, 0.39], scale: [0.06, 0.045, 0.04], color: '#e08a8a' },
+        { mount: 'tail', shape: 'capsule', pos: [0, 0.2, -0.45], rot: [0.5, 0, 0], scale: [0.09, 0.45, 0.09], color: '#c98a4b' },
+      ],
     },
   },
   null,
@@ -259,7 +270,6 @@ const skinDrawerEl = document.getElementById('inline-skin-import-drawer') as HTM
 const btnSkinToggleEl = document.getElementById('btn-inline-skin-import-toggle') as HTMLButtonElement | null;
 const skinCodeInputEl = document.getElementById('inline-skin-code-input') as HTMLInputElement | null;
 const btnSkinImportEl = document.getElementById('btn-inline-skin-import') as HTMLButtonElement | null;
-const btnSkinFileEl = document.getElementById('btn-inline-skin-file') as HTMLButtonElement | null;
 const skinFileInputEl = document.getElementById('inline-skin-json-file') as HTMLInputElement | null;
 const btnSkinTemplateEl = document.getElementById('btn-inline-skin-template') as HTMLButtonElement | null;
 const skinStatusEl = document.getElementById('inline-skin-status') as HTMLDivElement | null;
@@ -1228,32 +1238,15 @@ export function syncInlineWardrobe(): void {
 export function initInlineWardrobe(h: InlineWardrobeHost): void {
   host = h;
 
-  btnSkinToggleEl?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const isNowHidden = skinDrawerEl?.classList.toggle('hidden') ?? true;
-    btnSkinToggleEl?.classList.toggle('is-open', !isNowHidden);
-    if (skinDrawerEl && !isNowHidden) {
-      skinCodeInputEl?.focus();
-    }
-  });
-
-  btnSkinImportEl?.addEventListener('click', () => void handleImportCode(skinCodeInputEl, skinStatusEl));
-  skinCodeInputEl?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing) {
-      e.preventDefault();
-      void handleImportCode(skinCodeInputEl, skinStatusEl);
-    }
-  });
+  btnSkinImportEl?.addEventListener('click', () => skinFileInputEl?.click());
 
   btnSkinTemplateEl?.addEventListener('click', () => {
-    if (skinCodeInputEl) skinCodeInputEl.value = OFFLINE_SKIN_TEMPLATE;
     void navigator.clipboard.writeText(OFFLINE_SKIN_TEMPLATE).then(
-      () => showStatus(skinStatusEl, '模板已复制到剪贴板，也已填入输入框，替换 base64 后点导入。', 'ok'),
-      () => showStatus(skinStatusEl, '模板已填入输入框；剪贴板不可用，请手动复制。', 'info'),
+      () => showStatus(skinStatusEl, '角色模板提示词已复制。把宠物图片发给 AI，按提示生成 JSON 后点「导入 JSON」。', 'ok'),
+      () => showStatus(skinStatusEl, '剪贴板不可用，请在源码里复制模板文本。', 'err'),
     );
   });
 
-  btnSkinFileEl?.addEventListener('click', () => skinFileInputEl?.click());
   skinFileInputEl?.addEventListener('change', () => {
     const file = skinFileInputEl.files?.[0];
     if (!file) return;
