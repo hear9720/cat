@@ -35,6 +35,8 @@ export const OFFLINE_SKIN_TEMPLATE = JSON.stringify(
       '根据照片里的毛色、花纹、耳朵、脸型、体型，重写 title、skin 和 procedural3d.primitives。',
       '每个 primitive 用 mount(body/head/leftArm/rightArm/tail/prop)、shape(sphere/ellipsoid/box/roundedBox/cylinder/cone/torus/capsule)、pos/rot/scale、color、roughness 描述。',
       '至少包含身体、头、两只耳朵、眼睛、鼻子、尾巴；颜色一律用 #RRGGBB。',
+      '前爪/前臂必须用 mount=leftArm / rightArm，pos 放在 [-0.45,0.38,0.5] 和 [0.45,0.38,0.5] 附近，爪尖 z 大于 0.55，才能显示在键盘上；不要用 body 做前爪。',
+      '眼睛 scale 不要超过 [0.05,0.06,0.03]，面罩用浅灰棕（如 #8a7d73），不要用深黑，避免阴间大眼。',
       '保持 kind、schemaVersion、id、shortCode、characterKind、dimensions、preferredMode 不变。',
       '不要引用任何网络图片或 URL，所有外观信息必须写进 JSON。',
     ].join('\n'),
