@@ -5439,18 +5439,17 @@ body.kuro-rhythm-fullscreen .kc-piano-free-deck {
 /* 悬浮猫身上的快捷玩法按钮条 */
 .pet-quick-actions {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  right: 6px;
+  bottom: 6px;
   z-index: 42;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 7px;
-  border-radius: 20px;
-  background: rgba(18, 18, 22, 0.82);
-  border: 1px solid rgba(200, 245, 56, 0.24);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(8px);
+  gap: 7px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
   transition: opacity 0.16s ease;
 }
 
@@ -5459,31 +5458,33 @@ body.kuro-rhythm-fullscreen .kc-piano-free-deck {
 }
 
 .pet-quick-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border: none;
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.07);
+  border-radius: 50%;
+  background: rgba(24, 24, 28, 0.62);
   color: #fff;
-  font-size: 19px;
+  font-size: 17px;
   line-height: 1;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
   transition: background 0.14s ease, transform 0.14s ease;
 }
 
 .pet-quick-btn:hover {
-  background: rgba(200, 245, 56, 0.24);
-  transform: scale(1.08);
+  background: rgba(200, 245, 56, 0.72);
+  color: #17171a;
+  transform: scale(1.1);
 }
 
 .pet-quick-btn:active {
-  transform: scale(0.94);
+  transform: scale(0.92);
 }
 
 .pet-quick-btn.is-active {
-  background: rgba(200, 245, 56, 0.3);
-  border: 1px solid rgba(200, 245, 56, 0.55);
+  background: rgba(200, 245, 56, 0.78);
+  color: #17171a;
 }
