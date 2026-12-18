@@ -205,6 +205,7 @@ interface AppSettings {
   companionMode?: 'quiet' | 'clingy';
   companionBubbleStyle?: 'text' | 'emoji';
   companionNightLamp?: boolean;
+  petQuickActionsEnabled?: boolean;
 }
 
 type InputEvent =
@@ -365,6 +366,7 @@ let settings: AppSettings = {
   companionMode: 'clingy',
   companionBubbleStyle: 'text',
   companionNightLamp: true,
+  petQuickActionsEnabled: true,
 };
 
 let catList: CatSkinConfig[] = [...DEFAULT_BUILTIN_CATS];
@@ -501,7 +503,13 @@ let petQuickMenuX = 0;
 let petQuickMenuY = 0;
 
 function syncPetQuickActions(show: boolean): void {
-  if (!petQuickActionsEl) return;
+  if (!petQuickActionsEl || settings.petQuickActionsEnabled === false) {
+    if (petQuickActionsEl && !petQuickActionsEl.classList.contains('hidden')) {
+      petQuickActionsEl.classList.add('hidden');
+      petQuickActionsVisible = false;
+    }
+    return;
+  }
   if (show) {
     if (petQuickHideTimer !== null) {
       window.clearTimeout(petQuickHideTimer);

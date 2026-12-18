@@ -134,6 +134,7 @@ interface AppSettings {
   companionMode?: 'quiet' | 'clingy';
   companionBubbleStyle?: 'text' | 'emoji';
   companionNightLamp?: boolean;
+  petQuickActionsEnabled?: boolean;
 }
 
 interface UpdateInfo {
@@ -327,6 +328,7 @@ let settings: AppSettings = {
   companionMode: 'clingy',
   companionBubbleStyle: 'text',
   companionNightLamp: true,
+  petQuickActionsEnabled: true,
 };
 
 function cloneDefaultFishingSnapshot(): FishingSnapshot {
@@ -1813,6 +1815,7 @@ function syncUI(): void {
   setToggleSwitch('sw-sound', settings.soundEnabled);
   setToggleSwitch('sw-idle-purr', Boolean(settings.idlePurrEnabled));
   setToggleSwitch('sw-typing-sound', Boolean(settings.typingSoundEnabled));
+  setToggleSwitch('sw-pet-quick-actions', settings.petQuickActionsEnabled !== false);
   setToggleSwitch('sw-switch-animation', settings.laoWuHandover !== false);
   setToggleSwitch('sw-emotion-hotkeys', settings.expressionHotkeys !== false);
   setToggleSwitch('sw-top', settings.alwaysOnTop);
@@ -2646,6 +2649,9 @@ async function bootstrap(): Promise<void> {
         }
         case 'toggle-companion-night-lamp':
           void applySettingsPatch({ companionNightLamp: !(settings.companionNightLamp !== false) });
+          break;
+        case 'toggle-pet-quick-actions':
+          void applySettingsPatch({ petQuickActionsEnabled: settings.petQuickActionsEnabled === false });
           break;
         case 'toggle-companion-worry': {
           const drawer = document.getElementById('companion-worry-drawer');

@@ -562,6 +562,10 @@ pub fn default_companion_night_lamp() -> bool {
     true
 }
 
+pub fn default_pet_quick_actions() -> bool {
+    true
+}
+
 pub fn normalize_treat_flavor(raw: &str) -> String {
     match raw.trim().to_ascii_lowercase().as_str() {
         "chicken" => "chicken".to_string(),
@@ -761,6 +765,8 @@ pub struct AppSettings {
     pub companion_bubble_style: String,
     #[serde(default = "default_companion_night_lamp")]
     pub companion_night_lamp: bool,
+    #[serde(default = "default_pet_quick_actions")]
+    pub pet_quick_actions_enabled: bool,
 }
 
 impl Default for AppSettings {
@@ -826,6 +832,7 @@ impl Default for AppSettings {
             companion_mode: default_companion_mode(),
             companion_bubble_style: default_companion_bubble_style(),
             companion_night_lamp: default_companion_night_lamp(),
+            pet_quick_actions_enabled: default_pet_quick_actions(),
         }
     }
 }

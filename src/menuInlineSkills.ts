@@ -676,6 +676,14 @@ function renderSkillsList(force = false): void {
           host.onTogglePianoDesktop?.();
           return;
         }
+        // 电摇这类“导入即动作”的技能：点卡片本体直接触发宠物动作，不弹窗
+        if (skill.code === 'KCS-PUBG-DIANYAO') {
+          if (!skill.enabled) return;
+          void invoke('skill_trigger_pet_action', { action: 'dianyao' }).catch((err) => {
+            setStatus(String(err || t('menu.skill_open_failed')), 'err');
+          });
+          return;
+        }
         openSkillWindow();
       };
 
