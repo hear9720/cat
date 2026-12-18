@@ -1104,16 +1104,24 @@ if (petQuickActionsEl) {
     syncPetQuickActions(false);
   });
   petQuickActionsEl.querySelectorAll<HTMLButtonElement>('[data-quick]').forEach((btn) => {
-    btn.addEventListener('mousedown', (ev) => {
-      ev.stopPropagation();
-      ev.preventDefault();
-    });
+    // 透明穿透窗口里 pointerdown 的 preventDefault 会吞掉 click，直接在这里触发
+    let firedForPointer = false;
     btn.addEventListener('pointerdown', (ev) => {
+      ev.stopPropagation();
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      firedForPointer = true;
+      const action = btn.dataset.quick;
+      if (action) runPetQuickAction(action);
+      window.setTimeout(() => { firedForPointer = false; }, 350);
+    });
+    btn.addEventListener('mousedown', (ev) => {
       ev.stopPropagation();
       ev.preventDefault();
     });
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
+      if (firedForPointer) return;
       const action = btn.dataset.quick;
       if (action) runPetQuickAction(action);
     });
