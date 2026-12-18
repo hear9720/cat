@@ -107,7 +107,7 @@ interface Fx3D {
 }
 
 interface IdleAct3D {
-  kind: 'tilt' | 'ear' | 'slowBlink' | 'look' | 'tail' | 'doze' | 'yawn' | 'stretch' | 'groom' | 'knead' | 'wave' | 'cheer';
+  kind: 'tilt' | 'ear' | 'slowBlink' | 'look' | 'tail' | 'doze' | 'yawn' | 'stretch' | 'groom' | 'knead' | 'wave' | 'cheer' | 'dianyao';
   t0: number;
   dur: number;
   side: -1 | 1;
@@ -1656,6 +1656,9 @@ export class KuroCatEngine3D {
 
   // 240Hz Springs
   private readonly sShift = new Spring1D(0, 1.85, 0.72);
+  private dianyaoPhase = 0;
+  private dianyaoKickFired = false;
+
   private readonly sHunch = new Spring1D(0, 1.75, 0.78);
   private readonly sMouseLean = new Spring1D(0, 2.4, 0.78);
   private readonly sSquash = new Spring1D(0, 2.3, 0.54);
@@ -6025,6 +6028,7 @@ export class KuroCatEngine3D {
     this.cheerPhase = 0;
     this.idleAct = { kind, t0: this.elapsed, dur: durSec, side };
     this.nextIdleAct = this.elapsed + durSec + 3.6 + Math.random() * 4.0;
+    this.dianyaoKickFired = false;
     this.wakeRendering();
   }
 
@@ -6056,6 +6060,11 @@ export class KuroCatEngine3D {
   /** Joyful two-paw raised cheer ("双爪举高高欢呼") with golden sparkles for records & big anniversaries! */
   public triggerCheerDemo(): void {
     this.startIdleVignette('cheer', 2.4, 1);
+  }
+
+  /** 和平精英电摇：整个人快速左右摇摆 + 下蹲抖动 */
+  public triggerDianyaoDemo(): void {
+    this.startIdleVignette('dianyao', 5.4, 1);
   }
 
   /** Affectionate feline slow-blink ("猫咪慢眨眼飞吻") with a gentle floating heart! */
@@ -8869,6 +8878,7 @@ export class KuroCatEngine3D {
           knead: 3.8,
           wave: 2.35,
           cheer: 2.4,
+          dianyao: 5.4,
         };
         this.dozeJoltFired = false;
         this.groomSparkleFired = false;
@@ -8887,6 +8897,7 @@ export class KuroCatEngine3D {
     let targetYawn = 0;
     let targetStretch = 0;
     let targetGroom = 0;
+    let targetDianyao = 0;
     let targetGroomLick = 0;
     let targetEarPressL = 0;
     let targetEarPressR = 0;
@@ -8986,6 +8997,14 @@ export class KuroCatEngine3D {
           .clone();
         this.spawnFx('heart', hp, new THREE.Vector3(0, 0.32, 0.04), 0.26, 1.10);
       }
+    } else if (act && act.kind === 'dianyao') {
+      // 电摇：左右快速摇摆 + 下蹲抖动，配合 sShift / sSquash 弹簧
+      targetDianyao = smoothstep(0.0, 0.1, actU) * (1 - smoothstep(0.86, 1.0, actU));
+      this.dianyaoPhase = (this.dianyaoPhase + dt * 12.6) % (Math.PI * 2);
+      if (actU >= 0.1 && !this.dianyaoKickFired) {
+        this.dianyaoKickFired = true;
+        this.sSquash.kick(0.55);
+      }
     }
 
     this.dozeLidClose += (targetDozeLid - this.dozeLidClose) * approach(12, dt);
@@ -8993,6 +9012,7 @@ export class KuroCatEngine3D {
     this.yawnAmt += (targetYawn - this.yawnAmt) * approach(12, dt);
     this.stretchAmt += (targetStretch - this.stretchAmt) * approach(8, dt);
     this.groomAmt += (targetGroom - this.groomAmt) * approach(12, dt);
+    if (targetDianyao < 0.05) this.dianyaoKickFired = false;
     this.groomLickAmt += (targetGroomLick - this.groomLickAmt) * approach(18, dt);
     this.groomEarPressL += (targetEarPressL - this.groomEarPressL) * approach(16, dt);
     this.groomEarPressR += (targetEarPressR - this.groomEarPressR) * approach(16, dt);
@@ -9189,6 +9209,8 @@ export class KuroCatEngine3D {
       targetShift = 0.08 * this.tailTap.reach * typingMotionAtten;
     } else if (this.kneadAmt > 0.05) {
       targetShift = Math.sin(this.kneadPhase) * 0.06 * this.kneadAmt;
+    } else if (targetDianyao > 0.05) {
+      targetShift = Math.sin(this.dianyaoPhase) * 0.42 * targetDianyao;
     }
 
     const targetHunch = scruff > 0.1
@@ -9213,6 +9235,7 @@ export class KuroCatEngine3D {
         this.yawnAmt * 0.06 -
         this.stretchAmt * 0.12 -
         this.cheerAmt * (0.07 + Math.abs(Math.sin(this.cheerPhase)) * 0.04) -
+        targetDianyao * (0.10 + Math.abs(Math.sin(this.dianyaoPhase)) * 0.16) -
         scruff * 0.07 +
         lampPullDown * 0.26) *
         peekCalm +

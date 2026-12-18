@@ -4164,6 +4164,21 @@ fn skills_open_plaza_url() {
 }
 
 #[tauri::command]
+fn skill_trigger_pet_action(app: AppHandle, action: String) -> Result<(), String> {
+    let clean = action.trim().to_ascii_lowercase();
+    if !matches!(
+        clean.as_str(),
+        "happy" | "cheer" | "dance" | "dianyao" | "wave" | "curious" | "doze" | "yawn"
+            | "stretch" | "groom" | "knead" | "slow_blink" | "chin_scratch" | "tail_pat"
+            | "purr" | "wake"
+    ) {
+        return Err("不支持的宠物动作".to_string());
+    }
+    let _ = app.emit("kuro-skill-pet-action", clean);
+    Ok(())
+}
+
+#[tauri::command]
 fn skills_hide_window(app: AppHandle) -> bool {
     if let Some(win) = app.get_webview_window("skill-host") {
         let _ = win.hide();
@@ -12787,6 +12802,7 @@ pub fn run() {
             skills_reminder_clear,
             skills_open_plaza_url,
             skills_open_source_url,
+            skill_trigger_pet_action,
             skills_hide_window,
             skills_open_window,
             activity_get_day,

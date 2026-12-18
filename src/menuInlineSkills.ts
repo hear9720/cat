@@ -91,6 +91,7 @@ const LOCAL_SKILL_TEMPLATE = JSON.stringify(
       'KuroSkill.pet.react 可用动作：happy、cheer、dance、wave、curious、doze、yawn、stretch、groom、knead、slow_blink、chin_scratch、tail_pat、purr、wake。',
       'manifest.permissions 只能从 storage.local、pet.react、pet.snapshot、pet.meta、pet.memory、activity.daily_stats、system.status、pet.reminder、image.export、file.local 中选，不允许 system.shell。',
       '保持 schemaVersion、apiVersion、minClientVersion、code 前缀不变；改写 id、manifest 里的名称/介绍/权限，以及 bundleHtml。',
+      '如果希望导入后不弹窗、宠物直接做动作，在 manifest.autoRun 写动作名（如 "dianyao"），程序导入后会自动触发，不会打开技能窗口。',
       '不要引用任何外部网址、CDN 或远程脚本；所有 HTML/CSS/JS 都写在 bundleHtml 字符串里。',
       '如果技能需要图片或模型，直接用 base64 data URL 内嵌，不要写 http(s) 地址；输出前检查 JSON 可解析、bundleHtml 不含占位符。',
     ].join('\n'),
@@ -1024,8 +1025,22 @@ export function initInlineSkills(nextHost: InlineSkillsHost): void {
     if (!file) return;
     void file
       .text()
-      .then((raw) => invoke('import_local_skill', { rawPack: raw }))
-      .then(() => showLocalStatus('技能已导入并启用，可在下方技能列表里打开查看。', 'ok'))
+      .then(async (raw) => {
+        await invoke('import_local_skill', { rawPack: raw });
+        // 离线技能可在 manifest.autoRun 里声明导入即执行的动作，不打开技能窗口
+        try {
+          const parsed = JSON.parse(raw) as { manifest?: { autoRun?: string } };
+          const autoRun = parsed.manifest?.autoRun?.trim();
+          if (autoRun) {
+            await invoke('skill_trigger_pet_action', { action: autoRun });
+            showLocalStatus(`技能已导入，宠物正在执行「${autoRun}」。`, 'ok');
+            return;
+          }
+        } catch {
+          // 导入已成功，autoRun 解析失败只影响自动执行
+        }
+        showLocalStatus('技能已导入并启用，可在下方技能列表里打开查看。', 'ok');
+      })
       .catch((err) => showLocalStatus(`导入失败：${String(err)}`, 'err'))
       .finally(() => {
         void invoke('set_wardrobe_keep_open', { keep: false }).catch(() => {});

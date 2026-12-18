@@ -65,6 +65,7 @@ const ALLOWED_PET_REACTIONS = new Set([
   'happy',
   'cheer',
   'dance',
+  'dianyao',
   'wave',
   'curious',
   'doze',

@@ -43,6 +43,7 @@ const ALLOWED_PET_REACTIONS: &[&str] = &[
     "happy",
     "cheer",
     "dance",
+    "dianyao",
     "wave",
     "curious",
     "doze",

@@ -260,7 +260,7 @@ interface CatFxParticle {
 }
 
 interface IdleFidget {
-  kind: 'tilt' | 'ear' | 'slowBlink' | 'look' | 'tail' | 'doze' | 'yawn' | 'stretch' | 'groom' | 'knead' | 'wave' | 'cheer';
+  kind: 'tilt' | 'ear' | 'slowBlink' | 'look' | 'tail' | 'doze' | 'yawn' | 'stretch' | 'groom' | 'knead' | 'wave' | 'cheer' | 'dianyao';
   t0: number;
   dur: number;
   side: -1 | 1;
@@ -2504,6 +2504,7 @@ export class KuroCatEngine {
   private wavePhase = 0;
   private cheerAmount = 0;
   private cheerPhase = 0;
+  private dianyaoPhase = 0;
   private celebrateFxSpawned = false;
   private hadHeartyPet = false;
   private petEndedAt = -10000;
@@ -3744,6 +3745,11 @@ export class KuroCatEngine {
     this.cheerPhase = 0;
     this.celebrateFxSpawned = false;
     this.startIdleVignette('cheer', 2400, 1);
+  }
+
+  /** 和平精英电摇：快速左右摇摆 + 下蹲抖动 */
+  public triggerDianyaoDemo(): void {
+    this.startIdleVignette('dianyao', 5400, 1);
   }
 
   /** Affectionate feline slow-blink ("猫咪慢眨眼飞吻") with a gentle heart! */
@@ -5274,6 +5280,7 @@ export class KuroCatEngine {
           knead: 3800,
           wave: 2350,
           cheer: 2400,
+          dianyao: 5400,
         };
         this.dozeJoltFired = false;
         this.groomSparkleSpawned = false;
@@ -5423,6 +5430,9 @@ export class KuroCatEngine {
           lifetime: 1050,
         });
       }
+    } else if (act && act.kind === 'dianyao') {
+      // 电摇：左右摇摆由 fidgetTilt 驱动，这里补一个下蹲抖动
+      this.dianyaoPhase = (this.dianyaoPhase + dt * 12.6) % (Math.PI * 2);
     }
 
     const targetWave2D =
@@ -5547,7 +5557,12 @@ export class KuroCatEngine {
       wakeElapsed >= 0 && wakeElapsed < 0.55
         ? Math.sin(wakeElapsed * 36) * 0.18 * (1 - wakeElapsed / 0.55)
         : 0;
-    const fidgetTilt = act && act.kind === 'tilt' ? act.side * 0.19 * actEnv : 0;
+    const fidgetTilt =
+      act && act.kind === 'tilt'
+        ? act.side * 0.19 * actEnv
+        : act && act.kind === 'dianyao'
+          ? Math.sin(now * 0.0126) * 0.30 * actEnv
+          : 0;
     // Continuous smooth head cock when curious (never snaps left/right across dx=0!)
     const curiousCock = curiousClamped * 0.16 * gx;
     const sleepTilt = this.sleepAmount * 0.08;

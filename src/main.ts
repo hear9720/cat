@@ -516,24 +516,11 @@ function triggerSkillPetReaction(action: string, durationMs = 2400): void {
       if (active3d && engine3d) engine3d.triggerCheerDemo();
       else engine?.triggerCheerDemo();
       break;
-    case 'dance': {
-      // 跳舞 = 欢呼 + 挥手 + 揉肚子串起来，让宠物本体真的动起来
-      const steps = ['cheer', 'wave', 'knead', 'cheer'] as const;
-      steps.forEach((step, i) => {
-        window.setTimeout(() => {
-          if (active3d && engine3d) {
-            if (step === 'cheer') engine3d.triggerCheerDemo();
-            else if (step === 'wave') engine3d.triggerWaveDemo();
-            else engine3d.triggerKneadDemo();
-          } else if (engine) {
-            if (step === 'cheer') engine.triggerCheerDemo();
-            else if (step === 'wave') engine.triggerWaveDemo();
-            else engine.triggerKneadDemo();
-          }
-        }, i * 900);
-      });
+    case 'dance':
+    case 'dianyao':
+      if (active3d && engine3d) engine3d.triggerDianyaoDemo();
+      else engine?.triggerDianyaoDemo();
       break;
-    }
     case 'wave':
       if (active3d && engine3d) engine3d.triggerWaveDemo();
       else engine?.triggerWaveDemo();
@@ -8860,6 +8847,10 @@ async function bootstrap(): Promise<void> {
       syncDesktopHudModeAttribute();
     }
     showDesktopHudToggleToast(mode, ev.payload?.hotkey);
+  });
+
+  await listen<string>('kuro-skill-pet-action', (ev) => {
+    if (typeof ev.payload === 'string') triggerSkillPetReaction(ev.payload, 6000);
   });
 
   await listen<boolean>('kuro-display-sleep', (ev) => {
