@@ -457,6 +457,7 @@ let nameTagComposing = false;
 let nameTagDebounceTimer: number | null = null;
 let lastSyncedTagBreed = '';
 const petStageEl = document.getElementById('pet-stage') as HTMLDivElement | null;
+const petQuickActionsEl = document.getElementById('pet-quick-actions') as HTMLDivElement | null;
 const skillDockEl = document.getElementById('skill-dock') as HTMLDivElement | null;
 const overheadStackEl = document.getElementById('overhead-stack') as HTMLDivElement | null;
 const agentBubbleEl = document.getElementById('agent-bubble') as HTMLDivElement | null;
@@ -491,6 +492,70 @@ const isTauriRuntime = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in
 const stageArbiter = new StageArbiter();
 let lastSkillPetReactAt = 0;
 let lastSkillPetSfxAt = 0;
+
+let petQuickActionsVisible = false;
+let petQuickHideTimer: number | null = null;
+let petQuickPointerInside = false;
+let petQuickHoverPet = false;
+let petQuickMenuX = 0;
+let petQuickMenuY = 0;
+
+function syncPetQuickActions(show: boolean): void {
+  if (!petQuickActionsEl) return;
+  if (show) {
+    if (petQuickHideTimer !== null) {
+      window.clearTimeout(petQuickHideTimer);
+      petQuickHideTimer = null;
+    }
+    if (!petQuickActionsVisible) {
+      petQuickActionsVisible = true;
+      petQuickActionsEl.classList.remove('hidden');
+      requestAnimationFrame(() => syncWin7OverlayFn?.(false));
+    }
+    return;
+  }
+  if (petQuickPointerInside) return;
+  if (petQuickHideTimer !== null) return;
+  petQuickHideTimer = window.setTimeout(() => {
+    petQuickHideTimer = null;
+    if (petQuickPointerInside || petQuickHoverPet) return;
+    petQuickActionsVisible = false;
+    petQuickActionsEl.classList.add('hidden');
+    requestAnimationFrame(() => syncWin7OverlayFn?.(false));
+  }, 320);
+}
+
+function runPetQuickAction(action: string): void {
+  switch (action) {
+    case 'fishing':
+      if (fishingSnapshot.active) stopFishingDesktop();
+      else void startFishingDesktop();
+      break;
+    case 'treat':
+      startTreatModeDesktop(settings.treatFlavor);
+      break;
+    case 'piano':
+      if (pianoModeActive) stopPianoDesktop();
+      else void startPianoDesktop();
+      break;
+    case 'cafe':
+      if (cafeModeActive) stopCafeDesktop();
+      else void startCafeDesktop();
+      break;
+    case 'aquarium':
+      void setAquariumEnabled(!aquariumState.enabled);
+      break;
+    case 'dance':
+      triggerSkillPetReaction('dianyao', 6000);
+      break;
+    case 'menu':
+      openContextMenu(petQuickMenuX, petQuickMenuY);
+      break;
+  }
+  // 触发后收起快捷条，避免遮挡玩法画面
+  petQuickPointerInside = false;
+  syncPetQuickActions(false);
+}
 
 function triggerSkillPetReaction(action: string, durationMs = 2400): void {
   if (
@@ -1032,6 +1097,35 @@ function dismissNightLampInteractive(): boolean {
   syncNightLampHitRectToBackend(true);
   companionDirector?.dismissNightLampForEvening();
   return true;
+}
+
+if (petQuickActionsEl) {
+  petQuickActionsEl.addEventListener('pointerenter', () => {
+    petQuickPointerInside = true;
+    if (petQuickHideTimer !== null) {
+      window.clearTimeout(petQuickHideTimer);
+      petQuickHideTimer = null;
+    }
+  });
+  petQuickActionsEl.addEventListener('pointerleave', () => {
+    petQuickPointerInside = false;
+    syncPetQuickActions(false);
+  });
+  petQuickActionsEl.querySelectorAll<HTMLButtonElement>('[data-quick]').forEach((btn) => {
+    btn.addEventListener('mousedown', (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+    });
+    btn.addEventListener('pointerdown', (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+    });
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const action = btn.dataset.quick;
+      if (action) runPetQuickAction(action);
+    });
+  });
 }
 
 if (companionLampCloseEl) {
@@ -7741,7 +7835,7 @@ async function bootstrap(): Promise<void> {
         if (vk && engine3d) engine3d.onKeyUp(vk);
       });
       const isInsideOverlayUi = (target: EventTarget | null): boolean =>
-        Boolean(target instanceof HTMLElement && target.closest('#overhead-stack, #update-toast, #cafe-top-bar, #piano-top-bar, #skill-dock, #companion-lamp-close, #companion-localhost-bar'));
+        Boolean(target instanceof HTMLElement && target.closest('#overhead-stack, #update-toast, #cafe-top-bar, #piano-top-bar, #skill-dock, #companion-lamp-close, #companion-localhost-bar, #pet-quick-actions'));
       window.addEventListener('pointermove', (e) => {
         if (!engine3d || cafeModeActive || pianoModeActive || isInsideOverlayUi(e.target)) return;
         const nx = e.clientX / Math.max(1, window.innerWidth);
@@ -9341,10 +9435,16 @@ async function bootstrap(): Promise<void> {
     }
 
     const petHover = c.overCat && interactive;
+    petQuickHoverPet = petHover;
+    if (c.insideWindow) {
+      petQuickMenuX = lastPointerClientX;
+      petQuickMenuY = lastPointerClientY;
+    }
     if (petHover !== lastPetHover) {
       lastPetHover = petHover;
       canvas.classList.toggle('pet-hover', petHover);
       canvas3d.classList.toggle('pet-hover', petHover);
+      syncPetQuickActions(petHover);
     }
   };
   (window as KuroWindowDispatchBridge).__kuroDispatchCursor = handleKuroCursor;
@@ -9386,6 +9486,7 @@ async function bootstrap(): Promise<void> {
         lastPetHover = overCat;
         canvas.classList.toggle('pet-hover', overCat);
         canvas3d.classList.toggle('pet-hover', overCat);
+        syncPetQuickActions(overCat);
       }
     });
     window.addEventListener('mouseleave', () => {
@@ -10492,6 +10593,9 @@ async function bootstrap(): Promise<void> {
           pushElementOverlayRect(pianoResultEl, 16);
         }
         if (hudModeToastEl && hudModeToastEl.classList.contains('show')) {
+          if (petQuickActionsEl && !petQuickActionsEl.classList.contains('hidden')) {
+            pushElementOverlayRect(petQuickActionsEl, 999);
+          }
           pushElementOverlayRect(hudModeToastEl, 999);
         }
 

@@ -5435,3 +5435,55 @@ body.kuro-rhythm-fullscreen .kc-piano-free-deck {
   font-weight: 700;
   color: rgba(245, 232, 208, 0.72);
 }
+
+/* 悬浮猫身上的快捷玩法按钮条 */
+.pet-quick-actions {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 42;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px;
+  border-radius: 20px;
+  background: rgba(18, 18, 22, 0.82);
+  border: 1px solid rgba(200, 245, 56, 0.24);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(8px);
+  transition: opacity 0.16s ease;
+}
+
+.pet-quick-actions.hidden {
+  display: none;
+}
+
+.pet-quick-btn {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+
+.pet-quick-btn:hover {
+  background: rgba(200, 245, 56, 0.24);
+  transform: scale(1.08);
+}
+
+.pet-quick-btn:active {
+  transform: scale(0.94);
+}
+
+.pet-quick-btn.is-active {
+  background: rgba(200, 245, 56, 0.3);
+  border: 1px solid rgba(200, 245, 56, 0.55);
+}
