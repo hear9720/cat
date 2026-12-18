@@ -516,6 +516,24 @@ function triggerSkillPetReaction(action: string, durationMs = 2400): void {
       if (active3d && engine3d) engine3d.triggerCheerDemo();
       else engine?.triggerCheerDemo();
       break;
+    case 'dance': {
+      // 跳舞 = 欢呼 + 挥手 + 揉肚子串起来，让宠物本体真的动起来
+      const steps = ['cheer', 'wave', 'knead', 'cheer'] as const;
+      steps.forEach((step, i) => {
+        window.setTimeout(() => {
+          if (active3d && engine3d) {
+            if (step === 'cheer') engine3d.triggerCheerDemo();
+            else if (step === 'wave') engine3d.triggerWaveDemo();
+            else engine3d.triggerKneadDemo();
+          } else if (engine) {
+            if (step === 'cheer') engine.triggerCheerDemo();
+            else if (step === 'wave') engine.triggerWaveDemo();
+            else engine.triggerKneadDemo();
+          }
+        }, i * 900);
+      });
+      break;
+    }
     case 'wave':
       if (active3d && engine3d) engine3d.triggerWaveDemo();
       else engine?.triggerWaveDemo();

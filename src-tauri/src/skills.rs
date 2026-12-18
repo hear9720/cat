@@ -42,6 +42,7 @@ const ALLOWED_PERMISSIONS: &[&str] = &[
 const ALLOWED_PET_REACTIONS: &[&str] = &[
     "happy",
     "cheer",
+    "dance",
     "wave",
     "curious",
     "doze",

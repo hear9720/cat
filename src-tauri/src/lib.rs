@@ -46,7 +46,7 @@ pub use win_autostart::{parse_admin_autostart_cli_action, run_admin_autostart_cl
 #[cfg(windows)]
 const WIN7_OFFSCREEN_PARK_POS: i32 = -16000;
 
-use cats::{all_cats, cat_exists, cats_path, sanitize_cat_id, CatSkinConfig};
+use cats::{all_cats, cat_exists, cats_path, patch_custom_cat, sanitize_cat_id, CatSkinConfig};
 use config::{
     config_path, load_settings, normalize_keyboard_layout, normalize_keyboard_orientation,
     normalize_tail_key_ids, normalize_tail_key_mode, save_settings, set_windows_autostart,
@@ -3725,10 +3725,14 @@ async fn rename_wardrobe_skin(
                 .find(|s| s.id == clean_id)
                 .ok_or_else(|| "未找到该角色".to_string())?;
             skin.name = clean_name.clone();
-            skin.skin.name = clean_name;
+            skin.skin.name = clean_name.clone();
             wardrobe::save_wardrobe_state(&w)?;
             w.clone()
         };
+        // 标题/角色列表读的是 cats.json，不是 wardrobe.json；两处都要改
+        let mut patch = serde_json::Map::new();
+        patch.insert("name".to_string(), serde_json::Value::String(clean_name));
+        let _ = patch_custom_cat(&clean_id, &patch);
         let _ = app.emit("kuro-cats", all_cats());
         let _ = app.emit("kuro-wardrobe", snapshot.clone());
         Ok(snapshot)
@@ -4157,6 +4161,16 @@ async fn skill_save_text_file(
 #[tauri::command]
 fn skills_open_plaza_url() {
     updater::open_url_in_browser("https://kurocat.org/skills/");
+}
+
+#[tauri::command]
+fn skills_hide_window(app: AppHandle) -> bool {
+    if let Some(win) = app.get_webview_window("skill-host") {
+        let _ = win.hide();
+        true
+    } else {
+        false
+    }
 }
 
 #[tauri::command]
@@ -12773,6 +12787,7 @@ pub fn run() {
             skills_reminder_clear,
             skills_open_plaza_url,
             skills_open_source_url,
+            skills_hide_window,
             skills_open_window,
             activity_get_day,
             activity_get_live_state,

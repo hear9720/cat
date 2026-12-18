@@ -87,6 +87,8 @@ const LOCAL_SKILL_TEMPLATE = JSON.stringify(
       '你是 KuroCat 离线技能生成器。用户会描述他想要的桌面互动技能。',
       '只输出一个合法 JSON 对象，不要 Markdown、不要解释、不要代码块。',
       'bundleHtml 必须是一段完整 HTML 字符串，里面可以用 window.KuroSkill 调用本地能力，例如 KuroSkill.pet.react("happy")、KuroSkill.storage.set/get、KuroSkill.bubble.show。',
+      '想让宠物“本身”跳舞/做动作，必须在 bundleHtml 里调用 KuroSkill.pet.react("dance")（或 happy/cheer/wave/knead 等），再调用 KuroSkill.window.hide() 收起技能窗口；只写 HTML 页面只会弹出窗口，宠物不会动。',
+      'KuroSkill.pet.react 可用动作：happy、cheer、dance、wave、curious、doze、yawn、stretch、groom、knead、slow_blink、chin_scratch、tail_pat、purr、wake。',
       'manifest.permissions 只能从 storage.local、pet.react、pet.snapshot、pet.meta、pet.memory、activity.daily_stats、system.status、pet.reminder、image.export、file.local 中选，不允许 system.shell。',
       '保持 schemaVersion、apiVersion、minClientVersion、code 前缀不变；改写 id、manifest 里的名称/介绍/权限，以及 bundleHtml。',
       '不要引用任何外部网址、CDN 或远程脚本；所有 HTML/CSS/JS 都写在 bundleHtml 字符串里。',
@@ -102,16 +104,17 @@ const LOCAL_SKILL_TEMPLATE = JSON.stringify(
     manifest: {
       name: { 'zh-CN': '我的本地技能' },
       tagline: { 'zh-CN': '离线生成，本地运行' },
-      permissions: ['storage.local', 'pet.react'],
+      permissions: ['pet.react'],
       iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2l7 7-7 13L5 9z"/></svg>',
       window: { width: 420, height: 640, resizable: true },
     },
     bundleHtml:
-      '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><title>我的本地技能</title>' +
+      '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><title>跳舞</title>' +
       '<style>body{font-family:"Microsoft YaHei",sans-serif;padding:20px;color:#eee;background:#18181c}</style></head>' +
-      '<body><h3>我的本地技能</h3><button id="hi">摸摸猫</button><pre id="out"></pre>' +
-      '<script>document.getElementById("hi").onclick=async()=>{await window.KuroSkill.pet.react("happy");' +
-      'document.getElementById("out").textContent=JSON.stringify(await window.KuroSkill.pet.getMeta(),null,2);};<\/script>' +
+      '<body><h3>跳舞</h3><button id="dance">让宠物跳舞</button>' +
+      '<script>async function doDance(){await window.KuroSkill.pet.react("dance");' +
+      'window.setTimeout(()=>window.KuroSkill.window.hide(),4200);}' +
+      'document.getElementById("dance").onclick=doDance;doDance();<\/script>' +
       '</body></html>',
   },
   null,

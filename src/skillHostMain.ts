@@ -64,6 +64,7 @@ const STRICT_OFFLINE_CSP =
 const ALLOWED_PET_REACTIONS = new Set([
   'happy',
   'cheer',
+  'dance',
   'wave',
   'curious',
   'doze',
@@ -221,7 +222,8 @@ function buildInjectedBridgeScript(nonce: string): string {
       copyPng: function (dataUrl) { return callHost('image.copyPng', { dataUrl: dataUrl }); }
     }),
     window: Object.freeze({
-      openSource: function () { return callHost('window.openSource'); }
+      openSource: function () { return callHost('window.openSource'); },
+      hide: function () { return callHost('window.hide'); }
     }),
     dock: Object.freeze({
       supportsCountdown: true,
@@ -491,6 +493,12 @@ async function handleBridgeCall(method: string, params: Record<string, unknown>)
     case 'window.openSource':
       await invoke('skills_open_source_url', { id: activeSkillId });
       return { ok: true };
+
+    case 'window.hide': {
+      // 让技能触发宠物动作后可以自己收起窗口，不挡桌面
+      const win = await invoke<boolean>('skills_hide_window');
+      return { ok: win };
+    }
 
     case 'dock.set': {
       if (!activeSkillId) throw new Error('No active skill');
