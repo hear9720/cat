@@ -534,14 +534,6 @@ function runPetQuickAction(action: string): void {
     case 'treat':
       startTreatModeDesktop(settings.treatFlavor);
       break;
-    case 'piano':
-      if (pianoModeActive) stopPianoDesktop();
-      else void startPianoDesktop();
-      break;
-    case 'cafe':
-      if (cafeModeActive) stopCafeDesktop();
-      else void startCafeDesktop();
-      break;
     case 'aquarium':
       void setAquariumEnabled(!aquariumState.enabled);
       break;
