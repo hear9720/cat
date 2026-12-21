@@ -5447,7 +5447,8 @@ body.kuro-rhythm-fullscreen .kc-piano-free-deck {
   flex-direction: column;
   gap: 5px;
   padding: 2px;
-  max-height: 132px;
+  height: 131px;
+  max-height: 131px;
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: none;
@@ -5469,6 +5470,7 @@ body.kuro-rhythm-fullscreen .kc-piano-free-deck {
 .pet-quick-btn {
   width: 28px;
   height: 28px;
+  flex: 0 0 28px;
   border: none;
   border-radius: 50%;
   background: rgba(24, 24, 28, 0.62);
