@@ -5446,12 +5446,20 @@ body.kuro-rhythm-fullscreen .kc-piano-free-deck {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 0;
-  background: transparent;
-  border: none;
+  padding: 2px;
+  max-height: 72vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  background: rgba(18, 18, 22, 0.35);
+  border-radius: 18px;
   box-shadow: none;
   backdrop-filter: none;
   transition: opacity 0.16s ease;
+}
+
+.pet-quick-actions::-webkit-scrollbar {
+  display: none;
 }
 
 .pet-quick-actions.hidden {
