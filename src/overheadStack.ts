@@ -26,6 +26,7 @@ export interface SkillHudBroadcastMessage {
     | 'bubble-show'
     | 'bubble-dismiss'
     | 'pet-react'
+    | 'pet-clip'
     | 'pet-sfx';
   skillId: string;
   payload?: Record<string, unknown>;

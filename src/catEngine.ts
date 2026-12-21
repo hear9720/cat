@@ -1,3 +1,4 @@
+import { samplePetClipTrack } from './petClip';
 import {
   KEYBOARD_LAYOUTS,
   getKeyboardLayout,
@@ -2506,6 +2507,11 @@ export class KuroCatEngine {
   private cheerPhase = 0;
   private dianyaoPhase = 0;
   private dianyaoAmount = 0;
+
+  // 通用动画播放器
+  private customClip: import('./petClip').PetClip | null = null;
+  private customClipStart = 0;
+  private customClipValues: Record<string, number | [number, number]> = {};
   private celebrateFxSpawned = false;
   private hadHeartyPet = false;
   private petEndedAt = -10000;
@@ -3754,6 +3760,50 @@ export class KuroCatEngine {
     this.startIdleVignette('dianyao', 5400, 1);
   }
 
+  public playCustomClip(clip: import('./petClip').PetClip): void {
+    if (this.privacyMode) return;
+    this.customClip = clip;
+    this.customClipStart = performance.now();
+    this.wakeAction(performance.now());
+  }
+
+  public stopCustomClip(): void {
+    this.customClip = null;
+    this.customClipValues = {};
+  }
+
+  private sampleCustomClip(now: number): void {
+    if (!this.customClip) {
+      this.customClipValues = {};
+      return;
+    }
+    const clip = this.customClip;
+    let elapsedMs = now - this.customClipStart;
+    if (clip.loop) {
+      elapsedMs = elapsedMs % clip.durationMs;
+    } else if (elapsedMs >= clip.durationMs) {
+      this.customClip = null;
+      this.customClipValues = {};
+      return;
+    }
+    const values: Record<string, number | [number, number]> = {};
+    for (const ch of Object.keys(clip.tracks) as Array<keyof typeof clip.tracks>) {
+      const v = samplePetClipTrack(clip.tracks[ch], elapsedMs);
+      if (v !== undefined) values[ch] = v;
+    }
+    this.customClipValues = values;
+  }
+
+  private customClipValue(ch: string): number | undefined {
+    const v = this.customClipValues[ch];
+    return typeof v === 'number' ? v : undefined;
+  }
+
+  private customClipPair(ch: string): [number, number] | undefined {
+    const v = this.customClipValues[ch];
+    return Array.isArray(v) ? v : undefined;
+  }
+
   /** Affectionate feline slow-blink ("猫咪慢眨眼飞吻") with a gentle heart! */
   public triggerSlowBlinkDemo(): void {
     if (this.privacyMode || this.isAnimeSprite2DBreed()) return;
@@ -4729,6 +4779,7 @@ export class KuroCatEngine {
 
   private update(dt: number, now: number): void {
     this.elapsed += dt;
+    this.sampleCustomClip(now);
     if (this.santaHatVisible) {
       this.santaHatPhase = (this.santaHatPhase + dt * 2.2) % (Math.PI * 2);
     }
@@ -5468,12 +5519,14 @@ export class KuroCatEngine {
         ? 0.45 + this.typingEnergy * 0.55
         : curiousClamped * 0.28 + groomHeadBob * 0.52 + this.kneadAmount * 0.24;
     this.typingHunch = Math.max(0, Math.min(1.2, this.hunchSpring.step(targetHunch * peekCalm, dt)));
+    const clipCrouch = this.customClipValue('crouch');
     this.squashSpring.step(
-      (this.sleepAmount * 0.35 -
+      ((this.sleepAmount * 0.35 -
         curiousClamped * 0.25 -
         this.yawnAmount * 0.30 -
         this.stretchAmount * 0.38 -
-        scruffClamped * 0.28) *
+        scruffClamped * 0.28) +
+        (clipCrouch ?? 0) * 0.55) *
         peekCalm,
       dt,
     );
@@ -5522,6 +5575,8 @@ export class KuroCatEngine {
       const tailDir = Math.max(-1, Math.min(1, (this.catTail.tipX - this.catCenterX) / (this.kbWidth * 0.5)));
       targetLean = tailDir * 0.14 * this.catTail.reach;
     }
+    const clipSway = this.customClipValue('sway');
+    if (clipSway !== undefined) targetLean = clipSway * 0.9;
     this.spineLean = this.spineLeanSpring.step(targetLean * peekCalm, dt);
 
     // Screen-center gaze basis on desktop (prevents cats parked in a screen corner from
@@ -5601,7 +5656,8 @@ export class KuroCatEngine {
       scruffTilt +
       dizzySway +
       treatTilt +
-      thinkTilt;
+      thinkTilt +
+      (this.customClipValue('tilt') ?? 0) * 0.3;
     this.headTilt = this.headTiltSpring.step(desiredHeadTilt, dt) + wakeShake + this.boopShake + dizzyRecoveryShake;
 
     this.petEnergy = Math.max(0, this.petEnergy - dt * (this.cursorOverCat ? 0.22 : 1.15));
@@ -6072,6 +6128,17 @@ export class KuroCatEngine {
   }
 
   private updatePaw(paw: PawState, dt: number, now: number): void {
+    // 技能 clip 爪子通道优先于所有内建姿态（含键鼠占用）
+    const clipPaw = this.customClipPair(paw.side === 'left' ? 'pawL' : 'pawR');
+    if (clipPaw && !this.privacyMode) {
+      const headPt = this.spinePoint(0.24, 0);
+      paw.mode = 'dianyao';
+      paw.target = { x: headPt.x + clipPaw[0] * 46, y: headPt.y - 12 - clipPaw[1] * 30 };
+      const k = 1 - Math.exp(-20 * dt);
+      paw.pos.x += (paw.target.x - paw.pos.x) * k;
+      paw.pos.y += (paw.target.y - paw.pos.y) * k;
+      return;
+    }
     const liveMouseX = this.mouseBaseX + this.mouseOffsetX;
     const liveMouseY = this.mouseBaseY + this.mouseOffsetY;
     const heldKey = this.latestHeldKeyFor(paw.side);
@@ -6230,16 +6297,17 @@ export class KuroCatEngine {
         x: headPt.x + 48 + Math.sin(this.wavePhase) * 14,
         y: headPt.y + 4 + Math.cos(this.wavePhase) * 6,
       };
-    } else if (this.dianyaoAmount > 0.08 && !heldKey && paw.mode !== 'mouse') {
-      // 和平精英电摇：左爪横置胸前，右爪高频上下突刺
+    } else if (this.dianyaoAmount > 0.08) {
+      // 和平精英电摇：双爪十字交叉、整体前伸，交替上下往前突刺；优先于键鼠占用
       paw.mode = 'dianyao';
       const headPt = this.spinePoint(0.24, 0);
       const thrust = Math.sin(this.dianyaoPhase);
       const d = this.dianyaoAmount;
+      const reach = (0.5 + 0.5 * Math.max(0, thrust)) * d;
       if (paw.side === 'left') {
-        paw.target = { x: headPt.x + 30, y: headPt.y - 10 + thrust * 3.5 * d };
+        paw.target = { x: headPt.x + 4 + thrust * 8 * d, y: headPt.y - 12 };
       } else {
-        paw.target = { x: headPt.x - 22, y: headPt.y - 10 - Math.max(0, thrust) * 34 * d };
+        paw.target = { x: headPt.x - 2 + reach * 6, y: headPt.y - 12 - thrust * 30 * d };
       }
     } else if (this.cheerAmount > 0.08 && !heldKey && paw.mode !== 'mouse') {
       paw.mode = 'cheer';

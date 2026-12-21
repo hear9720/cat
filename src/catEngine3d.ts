@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { samplePetClipTrack } from './petClip';
 import {
   isNonCatBreedId,
   resolveCatContour,
@@ -1659,6 +1660,11 @@ export class KuroCatEngine3D {
   private dianyaoPhase = 0;
   private dianyaoAmt = 0;
   private dianyaoKickFired = false;
+
+  // 通用动画播放器：技能 clip 关键帧插值后的当前值
+  private customClip: import('./petClip').PetClip | null = null;
+  private customClipStart = 0;
+  private customClipValues: Record<string, number | [number, number]> = {};
 
   private readonly sHunch = new Spring1D(0, 1.75, 0.78);
   private readonly sMouseLean = new Spring1D(0, 2.4, 0.78);
@@ -6069,6 +6075,54 @@ export class KuroCatEngine3D {
     this.startIdleVignette('dianyao', 5.4, 1);
   }
 
+  /** 播放技能自定义动作 clip；覆盖语义通道，未声明通道保持自然动画 */
+  public playCustomClip(clip: import('./petClip').PetClip): void {
+    if (this.privacyMode) return;
+    this.customClip = clip;
+    this.customClipStart = this.elapsed;
+    this.wake('gentle');
+    this.wakeAt = -100;
+    this.wakeRendering();
+  }
+
+  public stopCustomClip(): void {
+    this.customClip = null;
+    this.customClipValues = {};
+  }
+
+  /** 采样当前 clip 值，存到 customClipValues 供各通道覆盖 */
+  private sampleCustomClip(): void {
+    if (!this.customClip) {
+      this.customClipValues = {};
+      return;
+    }
+    const clip = this.customClip;
+    let elapsedMs = (this.elapsed - this.customClipStart) * 1000;
+    if (clip.loop) {
+      elapsedMs = elapsedMs % clip.durationMs;
+    } else if (elapsedMs >= clip.durationMs) {
+      this.customClip = null;
+      this.customClipValues = {};
+      return;
+    }
+    const values: Record<string, number | [number, number]> = {};
+    for (const ch of Object.keys(clip.tracks) as Array<keyof typeof clip.tracks>) {
+      const v = samplePetClipTrack(clip.tracks[ch], elapsedMs);
+      if (v !== undefined) values[ch] = v;
+    }
+    this.customClipValues = values;
+  }
+
+  private customClipValue(ch: string): number | undefined {
+    const v = this.customClipValues[ch];
+    return typeof v === 'number' ? v : undefined;
+  }
+
+  private customClipPair(ch: string): [number, number] | undefined {
+    const v = this.customClipValues[ch];
+    return Array.isArray(v) ? v : undefined;
+  }
+
   /** Affectionate feline slow-blink ("猫咪慢眨眼飞吻") with a gentle floating heart! */
   public triggerSlowBlinkDemo(): void {
     if (this.privacyMode || this.currentSkin?.id === 'naiwa' || Boolean(this.activeCustomAdapter)) return;
@@ -8415,6 +8469,7 @@ export class KuroCatEngine3D {
   private update(dt: number): void {
     this.elapsed += dt;
     const t = this.elapsed;
+    this.sampleCustomClip();
 
     // 1) Camera smooth 360° turntable framing (gently faces straight front during Edge-Peek so paws stay flush!)
     const az = (this.sOrbitAz.step(this.orbitAzimuthTarget, dt) * Math.PI) / 180;
@@ -9215,6 +9270,8 @@ export class KuroCatEngine3D {
     } else if (targetDianyao > 0.05) {
       targetShift = Math.sin(this.dianyaoPhase) * 0.42 * targetDianyao;
     }
+    const clipSway = this.customClipValue('sway');
+    if (clipSway !== undefined) targetShift = clipSway * 0.42;
 
     const targetHunch = scruff > 0.1
       ? -0.04 * scruff
@@ -9230,7 +9287,7 @@ export class KuroCatEngine3D {
               this.stretchAmt * 0.16 +
               this.kneadAmt * 0.06 +
               (petActive ? -0.05 : 0);
-    const targetSquash =
+    let targetSquash =
       (this.sleepAmt * 0.20 +
         (petActive ? 0.06 : 0) +
         this.dozeNod * 0.07 -
@@ -9244,11 +9301,14 @@ export class KuroCatEngine3D {
         peekCalm +
       (petActive ? 0.025 * peek : 0) +
       Math.sin(t * 2.0) * 0.014;
+    const clipCrouch = this.customClipValue('crouch');
+    const clipLean = this.customClipValue('lean');
+    if (clipCrouch !== undefined) targetSquash -= clipCrouch * 0.20;
 
     // Suppress lateral spine-lean (e.g. mousing -0.30) during sideways ±1.28 rad Edge-Peek so it NEVER
     // rotates into an asymmetric ±29px vertical head shift that strands one paw and buries the other!
     this.bend.x = this.sShift.step(targetShift * peekCalm, dt) * peekCalm;
-    this.bend.z = this.sHunch.step(targetHunch * peekCalm, dt) * peekCalm;
+    this.bend.z = this.sHunch.step((targetHunch + (clipLean ?? 0) * 0.18) * peekCalm, dt) * peekCalm;
     this.bend.squash = this.sSquash.step(targetSquash, dt);
     this.bend.bellySwell =
       (this.sleepAmt * 0.095 - scruff * 0.16 - this.stretchAmt * 0.05) * peekCalm;
@@ -9509,9 +9569,10 @@ export class KuroCatEngine3D {
         ? Math.sin((1 - dizzyRem / 0.42) * Math.PI * 6) * 0.24 * (dizzyRem / 0.42)
         : 0;
 
+    const clipTilt = this.customClipValue('tilt');
     this.headRot.pitch = this.sPitch.step(targetPitch, dt);
     this.headRot.yaw = this.sYaw.step(targetYaw, dt);
-    this.headRot.roll = this.sRoll.step(targetRoll, dt) + wakeShake + this.boopShake + dizzyRecoveryShake;
+    this.headRot.roll = this.sRoll.step(targetRoll + (clipTilt ?? 0) * 0.26, dt) + wakeShake + this.boopShake + dizzyRecoveryShake;
 
     // Deform one-piece body+head smoothly & sync headMount + optional collar!
     this.deformCatBody();
@@ -9661,8 +9722,10 @@ export class KuroCatEngine3D {
       this.headsetGroup.visible = false;
     }
 
-    const gazeX = this.sGazeX.step(targetGazeX, dt);
-    const gazeY = this.sGazeY.step(targetGazeY, dt);
+    const clipGazeX = this.customClipValue('gazeX');
+    const clipGazeY = this.customClipValue('gazeY');
+    const gazeX = this.sGazeX.step(clipGazeX ?? targetGazeX, dt);
+    const gazeY = this.sGazeY.step(clipGazeY ?? targetGazeY, dt);
 
     // 6) Compact ears: perk when curious, fold flat sideways into airplane ears when cross, press down when grooming!
     const earTarget =
@@ -9680,7 +9743,8 @@ export class KuroCatEngine3D {
       0.24 * this.yawnAmt -
       0.20 * this.stretchAmt -
       0.10 * this.sleepAmt;
-    const earState = this.sEars.step(earTarget, dt);
+    const clipEars = this.customClipValue('ears');
+    const earState = this.sEars.step(earTarget + (clipEars ?? 0) * 0.5, dt);
     const earFlick = act && act.kind === 'ear' ? Math.sin(actU * Math.PI * 2) * 0.22 : 0;
     const isFloppyEar = this.currentContour.earShape === 'floppy';
     const isFoldedEar = this.currentContour.earShape === 'folded';
@@ -9909,9 +9973,12 @@ export class KuroCatEngine3D {
     const treatTailBoost = this.treatActive ? (this.treatPhase === 'licking' ? 2.1 : 1.75) : 0;
     const swayRate = (mix(1.0, 2.5, this.excite) + treatTailBoost) * (1 - 0.75 * this.sleepAmt);
     this.tailPhase = (this.tailPhase + dt * swayRate) % (Math.PI * 200);
+    const clipTail = this.customClipValue('tail');
     const tailSway =
       (1 - 0.7 * this.sleepAmt) * (1 + 0.42 * curious + (this.treatActive ? 0.55 : 0)) +
-      (act && act.kind === 'tail' ? 1.35 * actEnv : 0);
+      (act && act.kind === 'tail' ? 1.35 * actEnv : 0) +
+      (clipTail !== undefined ? 0.9 * Math.abs(clipTail) : 0);
+    if (clipTail !== undefined) this.tailPhase += clipTail * dt * 6;
 
     const attached = this.tmpTailAttached;
     const loose = this.tmpTailLoose;
@@ -10029,6 +10096,18 @@ export class KuroCatEngine3D {
     this.headMount.updateMatrixWorld(false);
     const privacyCover = smoothstep(0.05, 0.92, this.privacyClose) * peekCalm;
     const updatePaw = (paw: PawTrack3D, isLeft: boolean) => {
+      // 技能 clip 的爪子通道优先于所有内建姿态
+      const clipPaw = this.customClipPair(isLeft ? 'pawL' : 'pawR');
+      if (clipPaw && !this.privacyMode) {
+        this.tmpV1
+          .set(clipPaw[0] * 0.5, 0.14 + clipPaw[1] * 0.30, 0.66)
+          .applyMatrix4(this.headMount.matrixWorld);
+        paw.pos.lerp(this.tmpV1, approach(24, dt));
+        paw.spring.x.copy(paw.pos);
+        paw.spring.v.set(0, 0, 0);
+        paw.last.copy(paw.pos);
+        return;
+      }
       const activeForPrivacy = this.privacyClose > 0.05 && peek < 0.25;
       const activeForTreat =
         !activeForPrivacy &&
@@ -10088,13 +10167,12 @@ export class KuroCatEngine3D {
         !activeForGamepad &&
         this.cheerAmt > 0.08;
       // 电摇：左爪横置胸前，右爪在其上下来回突刺（和平精英电摇嘲讽动作）
+      // 电摇优先于鼠标/键盘占用：触发时两手都要从键鼠上拿开做动作
       const activeForDianyao =
         !activeForPrivacy &&
         !activeForTreat &&
         !activeForScruff &&
         !activeForPeek &&
-        !activeForKey &&
-        !activeForMouse &&
         !activeForGamepad &&
         this.dianyaoAmt > 0.08;
       const activeForKnit =
@@ -10292,18 +10370,19 @@ export class KuroCatEngine3D {
       }
 
       if (activeForDianyao) {
-        // 和平精英电摇：左爪横置胸前当"横杆"，右爪高频上下突刺穿过它
+        // 和平精英电摇：双爪在胸前十字交叉，整体前伸，交替上下往前突刺
         const d = this.dianyaoAmt;
         const thrust = Math.sin(this.dianyaoPhase);
+        const reach = (0.5 + 0.5 * Math.max(0, thrust)) * d;
         if (isLeft) {
-          // 左爪（观众视角右侧）平举横在胸前，轻微上下抖
+          // 左爪横置：从左侧横过胸前，x 跨度大、y 略低，形成"横杠"
           this.tmpV1
-            .set(0.30, 0.10 + thrust * 0.035 * d, 0.60)
+            .set(-0.05 + thrust * 0.10 * d, 0.12, 0.66 + reach * 0.14)
             .applyMatrix4(this.headMount.matrixWorld);
         } else {
-          // 右爪（观众视角左侧）在横爪上方做上下突刺
+          // 右爪竖劈：x 收在中心与左爪交叉，y 大幅上下、z 随突刺前推，形成"竖杠"
           this.tmpV1
-            .set(-0.22, 0.10 + Math.max(0, thrust) * 0.34 * d, 0.70)
+            .set(-0.02, 0.12 + thrust * 0.30 * d, 0.70 + reach * 0.22)
             .applyMatrix4(this.headMount.matrixWorld);
         }
         paw.pos.lerp(this.tmpV1, approach(26, dt));

@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { normalizePetClip } from './petClip';
 import {
   normalizeSkillBubbleAccent,
   SKILL_HUD_CHANNEL_NAME,
@@ -197,6 +198,8 @@ function buildInjectedBridgeScript(nonce: string): string {
       getMemory: function () { return callHost('pet.getMemory'); },
       captureSnapshot: function (opts) { return callHost('pet.captureSnapshot', opts || {}); },
       react: function (action, opts) { return callHost('pet.react', Object.assign({ action: action }, opts || {})); },
+      playClip: function (clip) { return callHost('pet.playClip', { clip: clip }); },
+      stopClip: function () { return callHost('pet.stopClip'); },
       playSfx: function (sound) { return callHost('pet.playSfx', { sound: sound }); }
     }),
     system: Object.freeze({
@@ -338,6 +341,26 @@ async function handleBridgeCall(method: string, params: Record<string, unknown>)
         skillId: activeSkillId,
         payload: { action, durationMs },
       });
+      return { ok: true };
+    }
+
+    case 'pet.playClip': {
+      requirePerm('pet.react');
+      if (!activeSkillId) throw new Error('No active skill');
+      const clip = normalizePetClip(params.clip);
+      if (!clip) throw new Error('Invalid clip: check durationMs/tracks');
+      broadcastSkillHud({
+        type: 'pet-clip',
+        skillId: activeSkillId,
+        payload: { clip },
+      });
+      return { ok: true };
+    }
+
+    case 'pet.stopClip': {
+      requirePerm('pet.react');
+      if (!activeSkillId) throw new Error('No active skill');
+      broadcastSkillHud({ type: 'pet-clip', skillId: activeSkillId, payload: { stop: true } });
       return { ok: true };
     }
 

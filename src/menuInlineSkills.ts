@@ -89,9 +89,12 @@ const LOCAL_SKILL_TEMPLATE = JSON.stringify(
       'bundleHtml 必须是一段完整 HTML 字符串，里面可以用 window.KuroSkill 调用本地能力，例如 KuroSkill.pet.react("happy")、KuroSkill.storage.set/get、KuroSkill.bubble.show。',
       '想让宠物“本身”跳舞/做动作，必须在 bundleHtml 里调用 KuroSkill.pet.react("dance")（或 happy/cheer/wave/knead 等），再调用 KuroSkill.window.hide() 收起技能窗口；只写 HTML 页面只会弹出窗口，宠物不会动。',
       'KuroSkill.pet.react 可用动作：happy、cheer、dance、wave、curious、doze、yawn、stretch、groom、knead、slow_blink、chin_scratch、tail_pat、purr、wake。',
+      '想发明新动作（内置动作都不合适）用 KuroSkill.pet.playClip(clip)，无需改客户端。clip 形如 {durationMs:2000, loop:false, tracks:{sway:[[0,0],[300,1],[600,-1],[900,0]], crouch:[[0,0],[300,0.8],[1700,0.8],[2000,0]], pawR:[[0,0,0],[300,0.4,0.8],[600,0,0]]}}。tracks 每个通道是 [毫秒,值...] 关键帧数组，主程序自动线性插值并驱动猫。',
+      '可用通道：sway左右摆(-1..1)、crouch下蹲(0..1)、lean前后(-1..1)、tilt歪头(-1..1)、ears耳朵(-1..1)、tail尾巴(-1..1)、gazeX/gazeY视线(-1..1)、pawL/pawR爪子偏移([x,y]各-1..1)。数值超出会自动钳制，时长200~30000毫秒，关键帧最多512个。可用 KuroSkill.pet.stopClip() 提前停止。',
+      '隐私模式、钓鱼/喂猫条/钢琴/猫咖进行中 clip 不会执行；新 clip 覆盖旧 clip，未声明的通道保持自然动画。',
       'manifest.permissions 只能从 storage.local、pet.react、pet.snapshot、pet.meta、pet.memory、activity.daily_stats、system.status、pet.reminder、image.export、file.local 中选，不允许 system.shell。',
       '保持 schemaVersion、apiVersion、minClientVersion、code 前缀不变；改写 id、manifest 里的名称/介绍/权限，以及 bundleHtml。',
-      '如果希望导入后不弹窗、宠物直接做动作，在 manifest.autoRun 写动作名（如 "dianyao"），程序导入后会自动触发，不会打开技能窗口。',
+      '如果希望导入后不弹窗、宠物直接做动作，在 manifest.autoRun 写动作名（如 "dianyao"）；若是自定义 clip，则在 manifest.autoRunClip 写完整 clip 对象，导入后直接播放不弹窗。',
       '不要引用任何外部网址、CDN 或远程脚本；所有 HTML/CSS/JS 都写在 bundleHtml 字符串里。',
       '如果技能需要图片或模型，直接用 base64 data URL 内嵌，不要写 http(s) 地址；输出前检查 JSON 可解析、bundleHtml 不含占位符。',
     ].join('\n'),
@@ -1037,11 +1040,19 @@ export function initInlineSkills(nextHost: InlineSkillsHost): void {
         await invoke('import_local_skill', { rawPack: raw });
         // 离线技能可在 manifest.autoRun 里声明导入即执行的动作，不打开技能窗口
         try {
-          const parsed = JSON.parse(raw) as { manifest?: { autoRun?: string } };
+          const parsed = JSON.parse(raw) as {
+            manifest?: { autoRun?: string; autoRunClip?: unknown };
+          };
           const autoRun = parsed.manifest?.autoRun?.trim();
           if (autoRun) {
             await invoke('skill_trigger_pet_action', { action: autoRun });
             showLocalStatus(`技能已导入，宠物正在执行「${autoRun}」。`, 'ok');
+            return;
+          }
+          // clip 示范技能：导入即播放自定义动作，不弹窗
+          if (parsed.manifest?.autoRunClip) {
+            await emit('kuro-skill-autorun-clip', { clip: parsed.manifest.autoRunClip });
+            showLocalStatus('技能已导入，宠物正在播放自定义动作。', 'ok');
             return;
           }
         } catch {

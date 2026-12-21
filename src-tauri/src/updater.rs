@@ -6,11 +6,11 @@ use tauri::{AppHandle, Emitter};
 
 const OFFICIAL_API_LATEST: &str = "https://kurocat.org/releases/latest.json";
 const CNB_API_LATEST: &str = "https://cnb.cool/kurocat/KuroCat/-/git/raw/main/latest.json";
-const REPO_API_LATEST: &str = "https://api.github.com/repos/qianyiai/KuroCat/releases/latest";
-const REPO_RELEASES_PAGE: &str = "https://github.com/qianyiai/KuroCat/releases/latest";
+const REPO_API_LATEST: &str = "https://api.github.com/repos/hear9720/cat/releases/latest";
+const REPO_RELEASES_PAGE: &str = "https://github.com/hear9720/cat/releases/tag";
 const OFFICIAL_RELEASES_BASE: &str = "https://kurocat.org/releases";
 const CNB_RELEASES_BASE: &str = "https://cnb.cool/kurocat/KuroCat/-/releases/download";
-const GH_RELEASES_BASE: &str = "https://github.com/qianyiai/KuroCat/releases/download";
+const GH_RELEASES_BASE: &str = "https://github.com/hear9720/cat/releases/download";
 const FIRST_RUN_MARKER_FILE: &str = ".first-run-pending";
 
 const DOWNLOAD_MIN_SPEED_BYTES_PER_SEC: u64 = 30 * 1024;
@@ -705,7 +705,7 @@ fn resolve_changelog_url(rel: &GhRelease, latest_clean: &str) -> String {
     if clean.is_empty() {
         REPO_RELEASES_PAGE.to_string()
     } else {
-        format!("https://github.com/qianyiai/KuroCat/releases/tag/v{}", clean)
+        format!("https://github.com/hear9720/cat/releases/tag/{}", clean)
     }
 }
 
@@ -2646,11 +2646,11 @@ mod tests {
     #[test]
     fn http_url_parser_handles_github_endpoints() {
         let (https, host, port, path) =
-            parse_http_url("https://api.github.com/repos/qianyiai/KuroCat/releases/latest").unwrap();
+            parse_http_url("https://api.github.com/repos/hear9720/cat/releases/latest").unwrap();
         assert!(https);
         assert_eq!(host, "api.github.com");
         assert_eq!(port, 443);
-        assert_eq!(path, "/repos/qianyiai/KuroCat/releases/latest");
+        assert_eq!(path, "/repos/hear9720/cat/releases/latest");
 
         let (https2, host2, port2, path2) =
             parse_http_url("http://127.0.0.1:8080/dl?v=1").unwrap();
@@ -2888,7 +2888,7 @@ mod tests {
                 "https://kurocat.org/releases/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
                 "https://dl.example.cn/releases/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
                 "https://cnb.cool/kurocat/KuroCat/-/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
-                "https://github.com/qianyiai/KuroCat/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
+                "https://github.com/hear9720/cat/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
             ]
         );
         assert_eq!(info.download_url.as_deref(), Some(info.download_urls[0].as_str()));
@@ -2905,7 +2905,7 @@ mod tests {
                     "browser_download_url": "https://cnb.cool/kurocat/KuroCat/-/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
                     "mirror_urls": [
                         "https://kurocat.org/releases/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
-                        "https://github.com/qianyiai/KuroCat/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe"
+                        "https://github.com/hear9720/cat/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe"
                     ]
                 }
             ]
@@ -2917,7 +2917,7 @@ mod tests {
             vec![
                 "https://cnb.cool/kurocat/KuroCat/-/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
                 "https://kurocat.org/releases/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
-                "https://github.com/qianyiai/KuroCat/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
+                "https://github.com/hear9720/cat/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
             ]
         );
     }
@@ -2939,7 +2939,7 @@ mod tests {
             info.download_urls,
             vec![
                 "https://kurocat.org/releases/v5.2.3/KuroCat-v5.2.3-win7-x64-portable.zip",
-                "https://github.com/qianyiai/KuroCat/releases/download/v5.2.3/KuroCat-v5.2.3-win7-x64-portable.zip",
+                "https://github.com/hear9720/cat/releases/download/v5.2.3/KuroCat-v5.2.3-win7-x64-portable.zip",
             ]
         );
     }
@@ -2967,7 +2967,7 @@ mod tests {
             vec![
                 "https://kurocat.org/releases/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
                 "https://cnb.cool/kurocat/KuroCat/-/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
-                "https://github.com/qianyiai/KuroCat/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
+                "https://github.com/hear9720/cat/releases/download/v5.2.3/KuroCat-5.2.3-x64-setup.exe",
             ]
         );
         assert_eq!(describe_mirror_label(&urls[0]), "官方主线路");

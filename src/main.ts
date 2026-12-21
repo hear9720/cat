@@ -25,6 +25,7 @@ import {
   normalizeSkillBubbleAccent,
   type SkillHudBroadcastMessage,
 } from './overheadStack';
+import { normalizePetClip, type PetClip } from './petClip';
 import { SkillDockController } from './skillDock';
 import { STAGE_PRIORITY, StageArbiter } from './core/stageArbiter';
 import { CompanionDirector } from './companion/director';
@@ -636,6 +637,21 @@ function runPetQuickAction(action: string): void {
   }
 }
 
+function playSkillPetClip(clip: PetClip): void {
+  if (
+    privacyActive ||
+    fishingSnapshot.active ||
+    cafeModeActive ||
+    pianoModeActive ||
+    treatModeActive ||
+    tailPickerOpen
+  ) {
+    return;
+  }
+  if (active3d && engine3d) engine3d.playCustomClip(clip);
+  else engine?.playCustomClip(clip);
+}
+
 function triggerSkillPetReaction(action: string, durationMs = 2400): void {
   if (
     privacyActive ||
@@ -839,6 +855,14 @@ if (skillHudChannel) {
       const action = typeof msg.payload.action === 'string' ? msg.payload.action : '';
       const dur = typeof msg.payload.durationMs === 'number' ? msg.payload.durationMs : 2400;
       if (action) triggerSkillPetReaction(action, dur);
+    } else if (msg.type === 'pet-clip') {
+      if (msg.payload?.stop) {
+        engine3d?.stopCustomClip();
+        engine?.stopCustomClip();
+      } else if (msg.payload?.clip) {
+        const clip = normalizePetClip(msg.payload.clip);
+        if (clip) playSkillPetClip(clip);
+      }
     } else if (msg.type === 'pet-sfx' && msg.payload) {
       const sound = typeof msg.payload.sound === 'string' ? msg.payload.sound : '';
       if (sound) playSkillPetSfx(sound);
@@ -9039,6 +9063,11 @@ async function bootstrap(): Promise<void> {
 
   await listen<string>('kuro-skill-pet-action', (ev) => {
     if (typeof ev.payload === 'string') triggerSkillPetReaction(ev.payload, 6000);
+  });
+
+  await listen<{ clip?: unknown }>('kuro-skill-autorun-clip', (ev) => {
+    const clip = normalizePetClip(ev.payload?.clip);
+    if (clip) playSkillPetClip(clip);
   });
 
   await listen<boolean>('kuro-display-sleep', (ev) => {
