@@ -543,7 +543,18 @@ function runPetQuickAction(action: string): void {
       startTreatModeDesktop(settings.treatFlavor);
       break;
     case 'aquarium':
-      void setAquariumEnabled(!aquariumState.enabled);
+      // 鱼缸是独立窗口，不依赖钓鱼状态；直接开关窗口
+      void (async () => {
+        const next = !aquariumState.enabled;
+        aquariumState.enabled = next;
+        syncAquariumStateToBackend(true);
+        try {
+          if (next) await invoke('open_aquarium_window');
+          else await invoke('close_aquarium_window');
+        } catch {
+          // 窗口暂不可用时忽略
+        }
+      })();
       break;
     case 'dance':
       triggerSkillPetReaction('dianyao', 6000);
@@ -9447,6 +9458,15 @@ async function bootstrap(): Promise<void> {
     if (c.insideWindow) {
       petQuickMenuX = lastPointerClientX;
       petQuickMenuY = lastPointerClientY;
+    }
+    // 透明穿透窗口里 DOM pointerenter 不可靠，用后端光标坐标判断鼠标是否进入快捷栏
+    if (petQuickActionsEl && !petQuickActionsEl.classList.contains('hidden')) {
+      const qr = petQuickActionsEl.getBoundingClientRect();
+      const qx = c.relX * Math.max(1, window.innerWidth);
+      const qy = c.relY * Math.max(1, window.innerHeight);
+      const cursorOverQuick =
+        qx >= qr.left - 10 && qx <= qr.right + 10 && qy >= qr.top - 10 && qy <= qr.bottom + 10;
+      petQuickPointerInside = cursorOverQuick;
     }
     if (petHover !== lastPetHover) {
       lastPetHover = petHover;
