@@ -44,6 +44,12 @@ export interface FurPalette3D {
   patchA: string;
   patchB: string;
   point: string;
+  /** 面罩内圈色（倒V深内圈），null 表示用 point */
+  pointInner?: string | null;
+  /** 面罩形状 0=经典椭圆 1=倒V */
+  faceMaskStyle?: number;
+  /** 前臂斑点高度 0..1 */
+  forearmSpotY?: number;
   earOuter: string | null;
   earTip?: string | null;
   tailBase: string | null;
@@ -410,6 +416,11 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         patchA: patchAHex,
         patchB: patchBHex,
         point: parseRgbOrHexColor(skin.maskColor || skin.earOuterColor, '#5a4436').hex,
+        pointInner: skin.maskInnerColor
+          ? parseRgbOrHexColor(skin.maskInnerColor, '#463a38').hex
+          : null,
+        faceMaskStyle: skin.faceMaskStyle === 'invertedV' ? 1 : 0,
+        forearmSpotY: skin.forearmSpotY ?? 0.62,
         earOuter:
           skin.earOuterColor && skin.earOuterColor.toLowerCase() !== furHex.toLowerCase()
             ? parseRgbOrHexColor(skin.earOuterColor, furHex).hex
@@ -505,6 +516,9 @@ export class FurShaderSystem {
       uPatchA: { value: new THREE.Color('#141315') },
       uPatchB: { value: new THREE.Color('#141315') },
       uPoint: { value: new THREE.Color('#141315') },
+      uPointInner: { value: new THREE.Color('#141315') },
+      uFaceMaskStyle: { value: 0 },
+      uForearmSpotY: { value: 0.62 },
       uInner: { value: new THREE.Color('#272931') },
       uStripes: { value: 0 },
       uMuzzle: { value: 0 },
@@ -679,8 +693,8 @@ export class FurShaderSystem {
     `;
 
     const fragmentShader = `
-      uniform vec3 uFur, uLight, uDark, uPatchA, uPatchB, uPoint, uInner, uPawColor, uEarOuter, uEarTip, uArmColor, uTailBase, uTailTip;
-      uniform float uStripes, uMuzzle, uBib, uCalico, uTuxedo, uPoints, uInnerAmt, uShade, uIsDarkFur, uEarOuterAmt, uEarTipAmt, uEarInnerStyle, uArmColorAmt, uTailBaseAmt, uTailTipAmt, uTailStripes, uTailGradient;
+      uniform vec3 uFur, uLight, uDark, uPatchA, uPatchB, uPoint, uPointInner, uInner, uPawColor, uEarOuter, uEarTip, uArmColor, uTailBase, uTailTip;
+      uniform float uStripes, uMuzzle, uBib, uCalico, uTuxedo, uPoints, uInnerAmt, uShade, uIsDarkFur, uEarOuterAmt, uEarTipAmt, uEarInnerStyle, uArmColorAmt, uTailBaseAmt, uTailTipAmt, uTailStripes, uTailGradient, uFaceMaskStyle, uForearmSpotY;
       uniform float uPlushAmt, uPlushSilver, uPlushGhost, uPlushBelly;
       uniform float uArmOpaque;
       uniform int uSpotCount;
@@ -740,7 +754,7 @@ export class FurShaderSystem {
       void main() {
         vec3 col = uFur;
         vec3 p = vRest;
-        float light = 0.0, dark = 0.0, inner = 0.0, point = 0.0;
+        float light = 0.0, dark = 0.0, inner = 0.0, point = 0.0, pointInner = 0.0;
         float pa = 0.0, pb = 0.0;
 
         #if defined(CAT_BODY) || defined(QUADRUPED)
@@ -754,10 +768,25 @@ export class FurShaderSystem {
           if (hasHeadMark > 0.01 && hp.z > -0.10) {
             vec2 q = hp.xy;
             if (uPoints > 0.01) {
-              // Colourpoint face mask (Siamese & Ragdoll upper cap/temples)
-              float maskDist = length((q - vec2(0.0, 0.08)) / vec2(0.95, 0.86));
-              float facePoint = (1.0 - smoothstep(0.62, 1.04, maskDist)) * smoothstep(-0.35, 0.05, q.y) * smoothstep(-0.08, 0.25, hp.z);
-              point = max(point, facePoint * headZone);
+              if (uFaceMaskStyle > 0.5) {
+                // 倒V布偶面罩：上宽下窄，边缘浅灰黑，内圈深；只覆盖额头与眼周，鼻梁留白
+                float vTop = 0.30 - q.y;
+                float halfW = max(0.0, vTop) * 0.92;
+                float dSide = max(0.0, abs(q.x) - halfW) / 0.14;
+                float dBottom = max(0.0, (-0.30 + 0.22 * abs(q.x)) - q.y) / 0.12;
+                float dTopEdge = max(0.0, q.y - 0.36) / 0.12;
+                float vD = length(vec3(dSide, dBottom, dTopEdge));
+                float outer = clamp(1.0 - smoothstep(0.30, 1.05, vD), 0.0, 1.0);
+                float inner = clamp(1.0 - smoothstep(0.10, 0.62, vD), 0.0, 1.0);
+                float faceGate = smoothstep(-0.08, 0.22, hp.z);
+                point = max(point, outer * faceGate * headZone * 0.78);
+                pointInner = max(pointInner, inner * faceGate * headZone);
+              } else {
+                // Colourpoint face mask (Siamese & Ragdoll upper cap/temples)
+                float maskDist = length((q - vec2(0.0, 0.08)) / vec2(0.95, 0.86));
+                float facePoint = (1.0 - smoothstep(0.62, 1.04, maskDist)) * smoothstep(-0.35, 0.05, q.y) * smoothstep(-0.08, 0.25, hp.z);
+                point = max(point, facePoint * headZone);
+              }
             }
 
             if (uMuzzle > 0.01 || uTuxedo > 0.01) {
@@ -922,7 +951,7 @@ export class FurShaderSystem {
           } else if (uPoints > 0.5 && uTuxedo > 0.5) {
             // Strict 2-color Ragdoll/bicolor: keep base arm color + signature oval spot on viewer's RIGHT forearm
             #ifndef LEFT
-              float spotBand = 1.0 - smoothstep(0.05, 0.14, abs(vAlong - 0.62));
+              float spotBand = 1.0 - smoothstep(0.05, 0.14, abs(vAlong - uForearmSpotY));
               float frontFace = smoothstep(-0.15, 0.45, normalize(vNormal).z);
               point = spotBand * frontFace * 0.82;
             #endif
@@ -993,6 +1022,7 @@ export class FurShaderSystem {
             col = mix(col, uPatchA, pa * uCalico);
             col = mix(col, uPatchB, pb * uCalico);
             col = mix(col, uPoint, point * uPoints);
+            col = mix(col, uPointInner, pointInner * uPoints);
             #ifdef QUADRUPED
               vec3 qDarkCol = mix(uDark, mix(uDark, uTailTip, uTailTipAmt), vQuadPart.z * uTailStripes);
               col = mix(col, qDarkCol, dark);
@@ -1420,6 +1450,9 @@ export class FurShaderSystem {
     setColor('uPatchA', p.patchA);
     setColor('uPatchB', p.patchB);
     setColor('uPoint', p.point);
+    setColor('uPointInner', p.pointInner || p.point);
+    this.uniforms.uFaceMaskStyle.value = p.faceMaskStyle ?? 0;
+    this.uniforms.uForearmSpotY.value = p.forearmSpotY ?? 0.62;
     setColor('uInner', p.inner);
     setColor('uPawColor', p.paw);
     this.uniforms.uStripes.value = p.stripes;

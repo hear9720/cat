@@ -61,6 +61,12 @@ export interface CatSkinConfig {
 
   pattern?: CatPattern;
   maskColor?: string;
+  /** 面罩形状：classic 椭圆 / invertedV 倒V（内深外浅，布偶重点色） */
+  faceMaskStyle?: 'classic' | 'invertedV';
+  /** 面罩内圈深色，invertedV 时有效；不填则用 maskColor */
+  maskInnerColor?: string;
+  /** 前臂深色斑点位置 0..1，越小越靠上（默认 0.62） */
+  forearmSpotY?: number;
   foreheadBridgeColor?: string;
   flankColor?: string;
   bellyBibColor?: string;
@@ -146,6 +152,9 @@ export interface ResolvedSkin {
   legLineColor: string;
   pattern: CatPattern;
   maskColor: string | null;
+  faceMaskStyle: 'classic' | 'invertedV';
+  maskInnerColor: string | null;
+  forearmSpotY: number;
   foreheadBridgeColor: string | null;
   flankColor: string | null;
   bellyBibColor: string | null;
@@ -362,6 +371,12 @@ export function resolveCustomSkin(raw: CatSkinConfig): ResolvedSkin {
       raw.legLineColor || (darkBase ? 'rgba(214, 218, 224, 0.62)' : 'rgba(82, 72, 64, 0.62)'),
     pattern,
     maskColor: raw.maskColor || (pattern === 'siamese' ? '#4a382c' : pattern === 'bicolor' ? '#9a897d' : null),
+    faceMaskStyle: raw.faceMaskStyle === 'invertedV' ? 'invertedV' : 'classic',
+    maskInnerColor: raw.maskInnerColor || null,
+    forearmSpotY:
+      typeof raw.forearmSpotY === 'number' && Number.isFinite(raw.forearmSpotY)
+        ? Math.max(0.05, Math.min(0.95, raw.forearmSpotY))
+        : 0.62,
     foreheadBridgeColor: pattern === 'bicolor' ? null : raw.foreheadBridgeColor || null,
     flankColor: pattern === 'bicolor' ? null : raw.flankColor || null,
     bellyBibColor:

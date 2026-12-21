@@ -35,7 +35,7 @@ export const OFFLINE_SKIN_TEMPLATE = JSON.stringify(
       '【默认：参数化皮肤】不要 characterKind/glb3d/procedural3d 字段（省略它们）。这种角色复用内置猫模型，能完整动画、能戴帽子/饰品，体验跟官方角色一致。',
       '仔细看照片，逐项提取并填写下面的 skin 字段：',
       '  furColor 主体毛色、furSecondaryColor 次色；pattern 选 solid/bicolor/tuxedo/tabby/calico/siamese/shaded；',
-      '  maskColor 面罩色、earOuterColor/earInnerColor 耳朵内外色、tailColor 尾巴色、tailFluffy/tailStyle；',
+      '  maskColor 面罩色、earOuterColor/earInnerColor 耳朵内外色、tailColor 尾巴色、tailFluffy/tailStyle；布偶重点色用 faceMaskStyle:"invertedV" + maskInnerColor 内圈深色，forearmSpotY(0..1 越小越靠上) 调前臂深色斑位置；',
       '  eyeColorTop/eyeColorBottom 眼睛颜色、noseColor 鼻色、pupilShape 瞳孔；',
       '  faceShape 选 round/square/wide/fox/oval/yuumi、headWidth/earScale/eyeSpacing 等轮廓参数。',
       '颜色一律用 #RRGGBB，尽量从照片取样，不要凭印象。拿不准的字段可省略，让内置默认值兜底。',

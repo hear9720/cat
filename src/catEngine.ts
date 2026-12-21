@@ -12026,7 +12026,29 @@ export class KuroCatEngine {
     ctx.rotate(this.headTilt);
     const maskShift = this.faceTurnX * 0.72;
 
-    if (s.pattern === 'bicolor' && s.maskColor) {
+    if (s.pattern === 'bicolor' && s.maskColor && s.faceMaskStyle === 'invertedV') {
+      // 倒V布偶面罩：外圈浅灰黑 + 内圈深，上宽下窄，鼻梁留白
+      ctx.save();
+      const outer = s.maskColor;
+      const inner = s.maskInnerColor || s.maskColor;
+      ctx.fillStyle = outer;
+      ctx.beginPath();
+      ctx.moveTo(maskShift - 46, -30);
+      ctx.lineTo(maskShift + 46, -30);
+      ctx.lineTo(maskShift + 6, 10);
+      ctx.quadraticCurveTo(maskShift, 16, maskShift - 6, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = inner;
+      ctx.beginPath();
+      ctx.moveTo(maskShift - 30, -26);
+      ctx.lineTo(maskShift + 30, -26);
+      ctx.lineTo(maskShift + 4, 4);
+      ctx.quadraticCurveTo(maskShift, 9, maskShift - 4, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (s.pattern === 'bicolor' && s.maskColor) {
       // Crisp rounded domino mask around eyes with clean main-fur forehead & cheek rim
       ctx.save();
       ctx.fillStyle = s.maskColor;
@@ -12985,8 +13007,9 @@ export class KuroCatEngine {
       ctx.save();
       traceArmPath();
       ctx.clip();
-      const spotX = sx + ux * (len * 0.64) + nx * 2.0;
-      const spotY = sy + uy * (len * 0.64) + ny * 2.0;
+      const spotFrac = s.forearmSpotY ?? 0.62;
+      const spotX = sx + ux * (len * spotFrac) + nx * 2.0;
+      const spotY = sy + uy * (len * spotFrac) + ny * 2.0;
       const armAngle = Math.atan2(dy, dx);
       ctx.fillStyle = colorWithAlpha(s.maskColor, 0.88);
       ctx.beginPath();
