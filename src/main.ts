@@ -1111,6 +1111,11 @@ function dismissNightLampInteractive(): boolean {
 }
 
 if (petQuickActionsEl) {
+  // 拦掉 WebView2 原生右键菜单（返回/刷新/另存为那些），这里右键不触发任何东西
+  petQuickActionsEl.addEventListener('contextmenu', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
   petQuickActionsEl.addEventListener('pointerenter', () => {
     petQuickPointerInside = true;
     if (petQuickHideTimer !== null) {
