@@ -502,11 +502,28 @@ let petQuickHoverPet = false;
 let petQuickMenuX = 0;
 let petQuickMenuY = 0;
 
+function syncPetQuickActionsHitRect(): void {
+  if (!petQuickActionsEl || petQuickActionsEl.classList.contains('hidden')) {
+    void invoke('set_pet_quick_actions_hit_rect', { rect: null }).catch(() => {});
+    return;
+  }
+  const r = petQuickActionsEl.getBoundingClientRect();
+  const winW = Math.max(1, window.innerWidth);
+  const winH = Math.max(1, window.innerHeight);
+  const pad = 4;
+  const x0 = Math.max(0, Math.min(1, (r.left - pad) / winW));
+  const y0 = Math.max(0, Math.min(1, (r.top - pad) / winH));
+  const x1 = Math.max(x0, Math.min(1, (r.right + pad) / winW));
+  const y1 = Math.max(y0, Math.min(1, (r.bottom + pad) / winH));
+  void invoke('set_pet_quick_actions_hit_rect', { rect: [x0, y0, x1, y1] }).catch(() => {});
+}
+
 function syncPetQuickActions(show: boolean): void {
   if (!petQuickActionsEl || settings.petQuickActionsEnabled === false) {
     if (petQuickActionsEl && !petQuickActionsEl.classList.contains('hidden')) {
       petQuickActionsEl.classList.add('hidden');
       petQuickActionsVisible = false;
+      syncPetQuickActionsHitRect();
     }
     return;
   }
@@ -518,7 +535,10 @@ function syncPetQuickActions(show: boolean): void {
     if (!petQuickActionsVisible) {
       petQuickActionsVisible = true;
       petQuickActionsEl.classList.remove('hidden');
-      requestAnimationFrame(() => syncWin7OverlayFn?.(false));
+      requestAnimationFrame(() => {
+        syncPetQuickActionsHitRect();
+        syncWin7OverlayFn?.(false);
+      });
     }
     return;
   }
@@ -529,7 +549,10 @@ function syncPetQuickActions(show: boolean): void {
     if (petQuickPointerInside || petQuickHoverPet) return;
     petQuickActionsVisible = false;
     petQuickActionsEl.classList.add('hidden');
-    requestAnimationFrame(() => syncWin7OverlayFn?.(false));
+    requestAnimationFrame(() => {
+      syncPetQuickActionsHitRect();
+      syncWin7OverlayFn?.(false);
+    });
   }, 320);
 }
 

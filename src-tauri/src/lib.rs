@@ -1412,6 +1412,7 @@ pub struct AppState {
     pub skill_dock_dragging: Arc<AtomicBool>,
     pub skill_dock_hit_rect: Arc<Mutex<Option<[f64; 4]>>>,
     pub night_lamp_hit_rect: Arc<Mutex<Option<[f64; 4]>>>,
+    pub pet_quick_actions_hit_rect: Arc<Mutex<Option<[f64; 4]>>>,
     pub companion_gift_hit_rect: Arc<Mutex<Option<[f64; 4]>>>,
     pub fishing_snapshot: Mutex<Option<serde_json::Value>>,
     pub knitting_snapshot: Mutex<Option<serde_json::Value>>,
@@ -4747,6 +4748,15 @@ fn set_skill_dock_dragging(state: State<'_, AppState>, dragging: bool) {
 #[tauri::command]
 fn set_night_lamp_hit_rect(state: State<'_, AppState>, rect: Option<[f64; 4]>) {
     if let Ok(mut guard) = state.night_lamp_hit_rect.lock() {
+        *guard = rect.filter(|r| {
+            r.iter().all(|v| v.is_finite()) && r[2] > r[0] && r[3] > r[1]
+        });
+    }
+}
+
+#[tauri::command]
+fn set_pet_quick_actions_hit_rect(state: State<'_, AppState>, rect: Option<[f64; 4]>) {
+    if let Ok(mut guard) = state.pet_quick_actions_hit_rect.lock() {
         *guard = rect.filter(|r| {
             r.iter().all(|v| v.is_finite()) && r[2] > r[0] && r[3] > r[1]
         });
@@ -9575,6 +9585,7 @@ fn start_hit_test_loop(
     let skill_dock_dragging = app.state::<AppState>().skill_dock_dragging.clone();
     let skill_dock_hit_rect = app.state::<AppState>().skill_dock_hit_rect.clone();
     let night_lamp_hit_rect = app.state::<AppState>().night_lamp_hit_rect.clone();
+    let pet_quick_actions_hit_rect = app.state::<AppState>().pet_quick_actions_hit_rect.clone();
     let companion_gift_hit_rect = app.state::<AppState>().companion_gift_hit_rect.clone();
     let update_banner_height_log = app.state::<AppState>().update_banner_height_log.clone();
     let headroom_banner_open = app.state::<AppState>().headroom_banner_open.clone();
@@ -10225,6 +10236,8 @@ fn start_hit_test_loop(
             #[cfg(not(target_os = "linux"))]
             let lamp_rect = night_lamp_hit_rect.lock().ok().and_then(|g| *g);
             #[cfg(not(target_os = "linux"))]
+            let quick_rect = pet_quick_actions_hit_rect.lock().ok().and_then(|g| *g);
+            #[cfg(not(target_os = "linux"))]
             let gift_rect = companion_gift_hit_rect.lock().ok().and_then(|g| *g);
             #[cfg(target_os = "linux")]
             let _ = (
@@ -10625,10 +10638,21 @@ fn start_hit_test_loop(
                     .map(|[x0, y0, x1, y1]| rx >= x0 && rx <= x1 && ry >= y0 && ry <= y1)
                     .unwrap_or(false);
             #[cfg(not(target_os = "linux"))]
+            let over_pet_quick_actions = inside
+                && cur_peek == "none"
+                && quick_rect
+                    .map(|[x0, y0, x1, y1]| {
+                        let win_rx = (cx - win_x) as f64 / full_win_w.max(1.0);
+                        let win_ry = (cy - win_y) as f64 / full_win_h.max(1.0);
+                        win_rx >= x0 && win_rx <= x1 && win_ry >= y0 && win_ry <= y1
+                    })
+                    .unwrap_or(false);
+            #[cfg(not(target_os = "linux"))]
             let over_interactive = over_interactive_silhouette
                 || over_skill_dock
                 || over_night_lamp
-                || over_companion_gift;
+                || over_companion_gift
+                || over_pet_quick_actions;
             #[cfg(target_os = "linux")]
             let _ = over_interactive_silhouette;
             // While click-through is locked (and Alt is not held) or hover-peek fade is active,
@@ -12078,6 +12102,7 @@ pub fn run() {
             skill_dock_dragging: Arc::new(AtomicBool::new(false)),
             skill_dock_hit_rect: Arc::new(Mutex::new(None)),
             night_lamp_hit_rect: Arc::new(Mutex::new(None)),
+            pet_quick_actions_hit_rect: Arc::new(Mutex::new(None)),
             companion_gift_hit_rect: Arc::new(Mutex::new(None)),
             fishing_snapshot: Mutex::new(progress::load_fishing_state()),
             knitting_snapshot: Mutex::new(progress::load_knitting_state()),
@@ -12838,6 +12863,7 @@ pub fn run() {
             set_skill_dock_hit_rect,
             set_skill_dock_dragging,
             set_night_lamp_hit_rect,
+            set_pet_quick_actions_hit_rect,
             set_companion_gift_hit_rect,
             sync_fishing_state,
             get_fishing_state,
