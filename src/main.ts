@@ -511,11 +511,12 @@ async function refreshDianyaoSkillEnabled(): Promise<void> {
     dianyaoSkillEnabled = Boolean(skill?.enabled);
     // 技能关掉时，若当前正在电摇则不影响已触发的动画，但按钮立即隐藏
     const btn = petQuickActionsEl?.querySelector<HTMLElement>('[data-quick="dance"]');
-    if (btn) btn.classList.toggle('hidden', !dianyaoSkillEnabled);
+    if (btn) btn.style.display = dianyaoSkillEnabled ? '' : 'none';
   } catch {
     // 读不到技能列表时保守隐藏
     dianyaoSkillEnabled = false;
-    petQuickActionsEl?.querySelector<HTMLElement>('[data-quick="dance"]')?.classList.add('hidden');
+    const btn = petQuickActionsEl?.querySelector<HTMLElement>('[data-quick="dance"]');
+    if (btn) btn.style.display = 'none';
   }
 }
 

@@ -5467,6 +5467,10 @@ body.kuro-rhythm-fullscreen .kc-piano-free-deck {
   display: none;
 }
 
+.pet-quick-btn.hidden {
+  display: none;
+}
+
 .pet-quick-btn {
   width: 28px;
   height: 28px;
