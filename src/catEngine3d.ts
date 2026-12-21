@@ -1657,6 +1657,7 @@ export class KuroCatEngine3D {
   // 240Hz Springs
   private readonly sShift = new Spring1D(0, 1.85, 0.72);
   private dianyaoPhase = 0;
+  private dianyaoAmt = 0;
   private dianyaoKickFired = false;
 
   private readonly sHunch = new Spring1D(0, 1.75, 0.78);
@@ -6029,6 +6030,7 @@ export class KuroCatEngine3D {
     this.idleAct = { kind, t0: this.elapsed, dur: durSec, side };
     this.nextIdleAct = this.elapsed + durSec + 3.6 + Math.random() * 4.0;
     this.dianyaoKickFired = false;
+    this.dianyaoAmt = 0;
     this.wakeRendering();
   }
 
@@ -9012,6 +9014,7 @@ export class KuroCatEngine3D {
     this.yawnAmt += (targetYawn - this.yawnAmt) * approach(12, dt);
     this.stretchAmt += (targetStretch - this.stretchAmt) * approach(8, dt);
     this.groomAmt += (targetGroom - this.groomAmt) * approach(12, dt);
+    this.dianyaoAmt += (targetDianyao - this.dianyaoAmt) * approach(14, dt);
     if (targetDianyao < 0.05) this.dianyaoKickFired = false;
     this.groomLickAmt += (targetGroomLick - this.groomLickAmt) * approach(18, dt);
     this.groomEarPressL += (targetEarPressL - this.groomEarPressL) * approach(16, dt);
@@ -10084,6 +10087,16 @@ export class KuroCatEngine3D {
         !activeForMouse &&
         !activeForGamepad &&
         this.cheerAmt > 0.08;
+      // 电摇：左爪横置胸前，右爪在其上下来回突刺（和平精英电摇嘲讽动作）
+      const activeForDianyao =
+        !activeForPrivacy &&
+        !activeForTreat &&
+        !activeForScruff &&
+        !activeForPeek &&
+        !activeForKey &&
+        !activeForMouse &&
+        !activeForGamepad &&
+        this.dianyaoAmt > 0.08;
       const activeForKnit =
         !activeForPrivacy &&
         !activeForTreat &&
@@ -10136,6 +10149,7 @@ export class KuroCatEngine3D {
         !activeForKnead &&
         !activeForWave &&
         !activeForCheer &&
+        !activeForDianyao &&
         !activeForKnit &&
         !activeForThink &&
         !activeForLampPull
@@ -10273,6 +10287,28 @@ export class KuroCatEngine3D {
           this.homePos.z + 0.54 + r * 0.62,
         );
         paw.pos.copy(paw.spring.step(this.tmpV1, dt));
+        paw.last.copy(paw.pos);
+        return;
+      }
+
+      if (activeForDianyao) {
+        // 和平精英电摇：左爪横置胸前当"横杆"，右爪高频上下突刺穿过它
+        const d = this.dianyaoAmt;
+        const thrust = Math.sin(this.dianyaoPhase);
+        if (isLeft) {
+          // 左爪（观众视角右侧）平举横在胸前，轻微上下抖
+          this.tmpV1
+            .set(0.30, 0.10 + thrust * 0.035 * d, 0.60)
+            .applyMatrix4(this.headMount.matrixWorld);
+        } else {
+          // 右爪（观众视角左侧）在横爪上方做上下突刺
+          this.tmpV1
+            .set(-0.22, 0.10 + Math.max(0, thrust) * 0.34 * d, 0.70)
+            .applyMatrix4(this.headMount.matrixWorld);
+        }
+        paw.pos.lerp(this.tmpV1, approach(26, dt));
+        paw.spring.x.copy(paw.pos);
+        paw.spring.v.set(0, 0, 0);
         paw.last.copy(paw.pos);
         return;
       }

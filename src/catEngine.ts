@@ -124,7 +124,7 @@ interface SmearFrame {
 export type CatHitZone = 'nose' | 'chin' | 'tail' | 'head' | 'body' | null;
 export type PeekEdge = 'none' | 'left' | 'right';
 
-type PawMode = 'idle' | 'curled' | 'poke' | 'mouse' | 'gamepad' | 'privacy' | 'groom' | 'stretch' | 'knead' | 'scruff' | 'peek' | 'treat' | 'think' | 'lamp_pull' | 'wave' | 'cheer';
+type PawMode = 'idle' | 'curled' | 'poke' | 'mouse' | 'gamepad' | 'privacy' | 'groom' | 'stretch' | 'knead' | 'scruff' | 'peek' | 'treat' | 'think' | 'lamp_pull' | 'wave' | 'cheer' | 'dianyao';
 
 interface PawState {
   side: 'left' | 'right';
@@ -2505,6 +2505,7 @@ export class KuroCatEngine {
   private cheerAmount = 0;
   private cheerPhase = 0;
   private dianyaoPhase = 0;
+  private dianyaoAmount = 0;
   private celebrateFxSpawned = false;
   private hadHeartyPet = false;
   private petEndedAt = -10000;
@@ -3703,6 +3704,7 @@ export class KuroCatEngine {
     this.dozeJoltFired = false;
     this.groomSparkleSpawned = false;
     this.kneadPhase = 0;
+    this.dianyaoAmount = 0;
     this.idleAct = { kind, t0: now, dur, side };
     this.nextIdleActAt = now + dur + 3600 + Math.random() * 4000;
     this.wakeAction(now);
@@ -5431,8 +5433,10 @@ export class KuroCatEngine {
         });
       }
     } else if (act && act.kind === 'dianyao') {
-      // 电摇：左右摇摆由 fidgetTilt 驱动，这里补一个下蹲抖动
-      this.dianyaoPhase = (this.dianyaoPhase + dt * 12.6) % (Math.PI * 2);
+      // 电摇：左右摇摆由 fidgetTilt 驱动，这里补下蹲抖动和双臂突刺动画
+      this.dianyaoPhase = (this.dianyaoPhase + dt * 0.0126) % (Math.PI * 2);
+      const env = smoothstep(0, 0.1, actU) * (1 - smoothstep(0.86, 1, actU));
+      this.dianyaoAmount += (env - this.dianyaoAmount) * Math.min(1, dt / 90);
     }
 
     const targetWave2D =
@@ -6226,6 +6230,17 @@ export class KuroCatEngine {
         x: headPt.x + 48 + Math.sin(this.wavePhase) * 14,
         y: headPt.y + 4 + Math.cos(this.wavePhase) * 6,
       };
+    } else if (this.dianyaoAmount > 0.08 && !heldKey && paw.mode !== 'mouse') {
+      // 和平精英电摇：左爪横置胸前，右爪高频上下突刺
+      paw.mode = 'dianyao';
+      const headPt = this.spinePoint(0.24, 0);
+      const thrust = Math.sin(this.dianyaoPhase);
+      const d = this.dianyaoAmount;
+      if (paw.side === 'left') {
+        paw.target = { x: headPt.x + 30, y: headPt.y - 10 + thrust * 3.5 * d };
+      } else {
+        paw.target = { x: headPt.x - 22, y: headPt.y - 10 - Math.max(0, thrust) * 34 * d };
+      }
     } else if (this.cheerAmount > 0.08 && !heldKey && paw.mode !== 'mouse') {
       paw.mode = 'cheer';
       const headPt = this.spinePoint(0.24, 0);
