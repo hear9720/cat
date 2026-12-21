@@ -949,12 +949,10 @@ export class FurShaderSystem {
           if (uPoints > 0.5 && uTuxedo < 0.5) {
             point = smoothstep(0.36, 0.86, vAlong);
           } else if (uPoints > 0.5 && uTuxedo > 0.5) {
-            // Strict 2-color Ragdoll/bicolor: keep base arm color + signature oval spot on viewer's RIGHT forearm
-            #ifndef LEFT
-              float spotBand = 1.0 - smoothstep(0.05, 0.14, abs(vAlong - uForearmSpotY));
-              float frontFace = smoothstep(-0.15, 0.45, normalize(vNormal).z);
-              point = spotBand * frontFace * 0.82;
-            #endif
+            // 布偶重点色：两条前臂上部都有深色斑（对称）
+            float spotBand = 1.0 - smoothstep(0.05, 0.14, abs(vAlong - uForearmSpotY));
+            float frontFace = smoothstep(-0.15, 0.45, normalize(vNormal).z);
+            point = spotBand * frontFace * 0.82;
           }
         #endif
 

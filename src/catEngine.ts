@@ -13003,7 +13003,7 @@ export class KuroCatEngine {
     // Custom arm spots (plus signature warm-taupe oval right forearm patch on bicolor Ragdoll!)
     const armPart = side === 'left' ? 'leftArm' : 'rightArm';
     const armSpots = isSmear ? [] : s.spots.filter((sp) => sp.part === armPart);
-    if (!isSmear && side === 'right' && armSpots.length === 0 && s.pattern === 'bicolor' && s.maskColor && len > 26) {
+    if (!isSmear && armSpots.length === 0 && s.pattern === 'bicolor' && s.maskColor && len > 26) {
       ctx.save();
       traceArmPath();
       ctx.clip();
