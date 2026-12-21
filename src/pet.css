@@ -5447,10 +5447,11 @@ body.kuro-rhythm-fullscreen .kc-piano-free-deck {
   flex-direction: column;
   gap: 5px;
   padding: 2px;
-  max-height: 72vh;
+  max-height: 132px;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 245, 56, 0.35) transparent;
   background: rgba(18, 18, 22, 0.35);
   border-radius: 18px;
   box-shadow: none;
@@ -5459,7 +5460,11 @@ body.kuro-rhythm-fullscreen .kc-piano-free-deck {
 }
 
 .pet-quick-actions::-webkit-scrollbar {
-  display: none;
+  width: 3px;
+}
+.pet-quick-actions::-webkit-scrollbar-thumb {
+  background: rgba(200, 245, 56, 0.35);
+  border-radius: 3px;
 }
 
 .pet-quick-actions.hidden {

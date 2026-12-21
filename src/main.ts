@@ -536,7 +536,6 @@ function syncPetQuickActions(show: boolean): void {
 function runPetQuickAction(action: string): void {
   switch (action) {
     case 'fishing':
-      // 快照状态可能 stale，直接启动；内部 launchSeq 会处理重复启动
       void startFishingDesktop();
       break;
     case 'treat':
