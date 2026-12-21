@@ -501,6 +501,7 @@ let petQuickPointerInside = false;
 let petQuickHoverPet = false;
 let petQuickMenuX = 0;
 let petQuickMenuY = 0;
+let petQuickLockedForMode = false;
 
 function syncPetQuickActionsHitRect(): void {
   if (!petQuickActionsEl || petQuickActionsEl.classList.contains('hidden')) {
@@ -518,7 +519,21 @@ function syncPetQuickActionsHitRect(): void {
   void invoke('set_pet_quick_actions_hit_rect', { rect: [x0, y0, x1, y1] }).catch(() => {});
 }
 
+function isExclusiveModeActive(): boolean {
+  return Boolean(
+    fishingSnapshot.active || treatModeActive || cafeModeActive || pianoModeActive,
+  );
+}
+
+function refreshPetQuickLock(): void {
+  if (petQuickLockedForMode && !isExclusiveModeActive()) {
+    petQuickLockedForMode = false;
+  }
+}
+
 function syncPetQuickActions(show: boolean): void {
+  // 进入任何玩法后强制收起快捷栏，避免遮挡玩法画面
+  if (petQuickLockedForMode || isExclusiveModeActive()) show = false;
   if (!petQuickActionsEl || settings.petQuickActionsEnabled === false) {
     if (petQuickActionsEl && !petQuickActionsEl.classList.contains('hidden')) {
       petQuickActionsEl.classList.add('hidden');
@@ -542,11 +557,11 @@ function syncPetQuickActions(show: boolean): void {
     }
     return;
   }
-  if (petQuickPointerInside) return;
+  if (petQuickPointerInside && !isExclusiveModeActive()) return;
   if (petQuickHideTimer !== null) return;
   petQuickHideTimer = window.setTimeout(() => {
     petQuickHideTimer = null;
-    if (petQuickPointerInside || petQuickHoverPet) return;
+    if ((petQuickPointerInside || petQuickHoverPet) && !isExclusiveModeActive()) return;
     petQuickActionsVisible = false;
     petQuickActionsEl.classList.add('hidden');
     requestAnimationFrame(() => {
@@ -585,9 +600,22 @@ function runPetQuickAction(action: string): void {
       openContextMenu(petQuickMenuX, petQuickMenuY);
       break;
   }
-  // 触发后收起快捷条，避免遮挡玩法画面
-  petQuickPointerInside = false;
-  syncPetQuickActions(false);
+  // 玩法类（钓鱼/喂猫条/钢琴/猫咖）立即强制收起快捷条，避免遮挡
+  if (action === 'fishing' || action === 'treat') {
+    petQuickLockedForMode = true;
+    if (petQuickHideTimer !== null) {
+      window.clearTimeout(petQuickHideTimer);
+      petQuickHideTimer = null;
+    }
+    petQuickPointerInside = false;
+    petQuickActionsVisible = false;
+    petQuickActionsEl?.classList.add('hidden');
+    syncPetQuickActionsHitRect();
+    requestAnimationFrame(() => syncWin7OverlayFn?.(false));
+  } else {
+    petQuickPointerInside = false;
+    syncPetQuickActions(false);
+  }
 }
 
 function triggerSkillPetReaction(action: string, durationMs = 2400): void {
@@ -2701,6 +2729,8 @@ function startTreatModeDesktop(flavor?: string): void {
   closeContextMenu();
   engine3d?.cancelHandover();
   if (tailPickerOpen) closeTailPicker();
+  // 玩法互斥：喂猫条前先关掉钓鱼，避免两个场景叠在一起导致喂不了
+  if (fishingSnapshot.active) stopFishingDesktop();
   if (cafeModeActive) stopCafeDesktop();
   if (pianoModeActive) stopPianoDesktop();
   if (currentPeekEdge !== 'none' || (engine?.getPeekEdge() ?? 'none') !== 'none' || (engine3d?.getPeekEdge() ?? 'none') !== 'none') {
@@ -9394,6 +9424,7 @@ async function bootstrap(): Promise<void> {
   const handleKuroCursor = (c: WindowCursorInfo): void => {
     if (!c) return;
     lastBackendCursorAt = performance.now();
+    refreshPetQuickLock();
     const nextAltOverride = Boolean(c.altOverride);
     const nextHoverFade = Boolean(c.hoverFade);
     const altChanged = nextAltOverride !== prevAltOverride;
