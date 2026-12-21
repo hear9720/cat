@@ -502,6 +502,22 @@ let petQuickHoverPet = false;
 let petQuickMenuX = 0;
 let petQuickMenuY = 0;
 let petQuickLockedForMode = false;
+let dianyaoSkillEnabled = false;
+
+async function refreshDianyaoSkillEnabled(): Promise<void> {
+  try {
+    const list = await invoke<Array<{ id: string; enabled: boolean }>>('skills_list');
+    const skill = list.find((s) => s.id === 'pubg-dianyao-dance');
+    dianyaoSkillEnabled = Boolean(skill?.enabled);
+    // 技能关掉时，若当前正在电摇则不影响已触发的动画，但按钮立即隐藏
+    const btn = petQuickActionsEl?.querySelector<HTMLElement>('[data-quick="dance"]');
+    if (btn) btn.classList.toggle('hidden', !dianyaoSkillEnabled);
+  } catch {
+    // 读不到技能列表时保守隐藏
+    dianyaoSkillEnabled = false;
+    petQuickActionsEl?.querySelector<HTMLElement>('[data-quick="dance"]')?.classList.add('hidden');
+  }
+}
 
 function syncPetQuickActionsHitRect(): void {
   if (!petQuickActionsEl || petQuickActionsEl.classList.contains('hidden')) {
@@ -594,6 +610,7 @@ function runPetQuickAction(action: string): void {
       })();
       break;
     case 'dance':
+      if (!dianyaoSkillEnabled) break;
       triggerSkillPetReaction('dianyao', 6000);
       break;
     case 'menu':
@@ -9160,6 +9177,12 @@ async function bootstrap(): Promise<void> {
 
   void skillDock.init().then(() => {
     syncSkillDockState();
+  });
+
+  // 电摇快捷按钮跟随「和平精英·电摇」技能的启用状态；关闭技能后按钮消失且不可触发
+  void refreshDianyaoSkillEnabled();
+  void listen<unknown>('kuro-skills-updated', () => {
+    void refreshDianyaoSkillEnabled();
   });
   companionDirector?.setSettings({
     mode: settings.companionMode ?? 'clingy',
