@@ -22,6 +22,9 @@ export class NaiwaCharacter3D implements Character3DAdapter {
 
   private readonly devGlbOverlay: NaiwaDeskGlbDevOverlay | null = null;
   private lastThinkAmt = 0;
+  private reactionUntil = 0;
+  private reactionKind = '';
+  private reactionPhase = 0;
 
   constructor(devHost?: NaiwaDeskDevHost) {
     this.root.name = 'NaiwaCharacter3D';
@@ -47,7 +50,20 @@ export class NaiwaCharacter3D implements Character3DAdapter {
 
   public isAnimating(): boolean {
     if (!this.root.visible) return false;
-    return this.lastThinkAmt > 0.02 || (this.devGlbOverlay?.isAnimating() ?? false);
+    return (
+      this.lastThinkAmt > 0.02 ||
+      performance.now() < this.reactionUntil ||
+      (this.devGlbOverlay?.isAnimating() ?? false)
+    );
+  }
+
+  /** 奶娃的反应动作：电摇 = 整体左右高频摇摆 + 下蹲抖动；挥手/欢呼用点头+侧摆 */
+  public triggerReaction(action: string, durationMs = 2400): void {
+    if (!this.root.visible) return;
+    const kind = action === 'dianyao' || action === 'dance' ? 'dianyao' : 'generic';
+    this.reactionKind = kind;
+    this.reactionUntil = performance.now() + Math.max(800, Math.min(6000, durationMs));
+    this.reactionPhase = 0;
   }
 
   public isActionBlockingKnit(): boolean {
@@ -111,6 +127,21 @@ export class NaiwaCharacter3D implements Character3DAdapter {
       this.root.rotation.x += -0.032 * thinkW;
       this.root.rotation.y += (-0.055 + Math.sin(thinkPhase * 0.5) * 0.04) * thinkW;
       this.root.rotation.z += (0.065 + Math.sin(thinkPhase) * 0.024) * thinkW;
+    }
+    // 反应动作：奶蛙本体摇摆抖动
+    const now = performance.now();
+    if (now < this.reactionUntil) {
+      this.reactionPhase += (state.dt || 0.016) * (this.reactionKind === 'dianyao' ? 12.6 : 7);
+      const remain = Math.min(1, (this.reactionUntil - now) / 300);
+      const sway = Math.sin(this.reactionPhase) * remain;
+      if (this.reactionKind === 'dianyao') {
+        this.root.rotation.z += sway * 0.22;
+        this.root.rotation.y += sway * 0.12;
+        this.root.position.y -= (0.5 + 0.5 * Math.abs(sway)) * 0.05 * remain;
+      } else {
+        this.root.rotation.z += sway * 0.10;
+        this.root.rotation.x += Math.abs(sway) * 0.06;
+      }
     }
     this.root.scale.setScalar(state.rootScale);
     this.root.updateMatrixWorld(true);

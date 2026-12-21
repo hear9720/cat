@@ -161,6 +161,8 @@ export interface Character3DAdapter {
   isActionBlockingKnit?(): boolean;
   onKeyDown?(worldTarget: THREE.Vector3, side: -1 | 1, useTail: boolean): void;
   onTapZone?(zone: 'nose' | 'chin' | 'tail' | 'head' | 'body'): void;
+  /** 触发一次性反应动作（如电摇）；自定义角色可实现自己的动作 */
+  triggerReaction?(action: string, durationMs?: number): void;
   syncDeskTransform?(deskHopY: number, peek: number): boolean;
   updateFishingPose?(fishing: Character3DFishingState): void;
   updateCafePose?(cafe: Character3DCafeState): void;

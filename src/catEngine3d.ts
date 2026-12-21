@@ -5931,6 +5931,13 @@ export class KuroCatEngine3D {
     this.sEars.kick(2.2);
   }
 
+  /** 若当前是自定义角色（奶娃等），把反应动作转发给它的适配器；返回是否已处理 */
+  public triggerReactionOnCustomAdapter(action: string, durationMs = 2400): boolean {
+    if (!this.activeCustomAdapter?.triggerReaction) return false;
+    this.activeCustomAdapter.triggerReaction(action, durationMs);
+    return true;
+  }
+
   public triggerCrossDemo(): void {
     this.wake('gentle');
     this.wakeAt = -100;

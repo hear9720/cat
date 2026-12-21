@@ -648,8 +648,13 @@ function playSkillPetClip(clip: PetClip): void {
   ) {
     return;
   }
-  if (active3d && engine3d) engine3d.playCustomClip(clip);
-  else engine?.playCustomClip(clip);
+  if (active3d && engine3d) {
+    // 自定义角色（奶娃）没有弹簧通道，转发为通用摇摆反应
+    if (engine3d.triggerReactionOnCustomAdapter('dance', clip.durationMs)) return;
+    engine3d.playCustomClip(clip);
+  } else {
+    engine?.playCustomClip(clip);
+  }
 }
 
 function triggerSkillPetReaction(action: string, durationMs = 2400): void {
@@ -667,6 +672,8 @@ function triggerSkillPetReaction(action: string, durationMs = 2400): void {
   if (now - lastSkillPetReactAt < 1100) return;
   lastSkillPetReactAt = now;
   const dur = Math.max(800, Math.min(6000, Math.round(durationMs)));
+  // 自定义角色（奶娃）走自己的适配器动作，不走内置猫的弹簧通道
+  if (active3d && engine3d && engine3d.triggerReactionOnCustomAdapter(action, dur)) return;
   switch (action) {
     case 'happy':
       if (active3d && engine3d) engine3d.triggerHappyDemo(dur / 1000);
