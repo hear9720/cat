@@ -3900,16 +3900,9 @@ async fn delete_wardrobe_thumb_prefix(prefix: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn open_plaza_url(url: String) -> Result<(), String> {
-    let trimmed = url.trim();
-    if !(trimmed.starts_with("http://127.0.0.1")
-        || trimmed.starts_with("http://localhost")
-        || trimmed.starts_with("https://"))
-    {
-        return Err("仅允许打开 http://127.0.0.1、http://localhost 或 https:// 链接".to_string());
-    }
-    updater::open_url_in_browser(trimmed);
-    Ok(())
+fn open_plaza_url(_url: String) -> Result<(), String> {
+    // 离线版：不打开任何外部站点
+    Err("离线版不支持打开外部链接".to_string())
 }
 
 // --- KuroCat Skills & Daily Activity Stats IPC ---
@@ -4161,7 +4154,7 @@ async fn skill_save_text_file(
 
 #[tauri::command]
 fn skills_open_plaza_url() {
-    updater::open_url_in_browser("https://kurocat.org/skills/");
+    // 离线版：技能广场已移除，不访问任何外部站点
 }
 
 #[tauri::command]
@@ -4192,14 +4185,9 @@ fn skills_hide_window(app: AppHandle) -> bool {
 #[tauri::command]
 fn skills_open_source_url(id: String) -> Result<(), String> {
     let meta = skills::get_installed_skill(&id).ok_or_else(|| "技能未安装".to_string())?;
-    let url = meta.source_url.trim();
-    if !(url.starts_with("https://github.com/qianyiai/KuroCat")
-        || url.starts_with("https://cnb.cool/kurocat/"))
-    {
-        return Err("仅允许打开官方开源技能仓库源码链接".to_string());
-    }
-    updater::open_url_in_browser(url);
-    Ok(())
+    // 离线版：不打开任何外部源码链接
+    let _ = meta;
+    Err("离线版不支持打开外部源码链接".to_string())
 }
 
 fn open_skill_host_window_inner(app: &AppHandle, skill_id: &str) -> Result<(), String> {
@@ -6628,10 +6616,7 @@ fn is_allowed_release_url(url: &str) -> bool {
     if u.chars().any(|c| c.is_control() || c.is_whitespace()) {
         return false;
     }
-    u.starts_with("https://github.com/qianyiai/KuroCat/")
-        || u.starts_with("https://github.com/hear9720/cat/")
-        || u.starts_with("https://kurocat.org/")
-        || u.starts_with("https://cnb.cool/kurocat/KuroCat/")
+    u.starts_with("https://github.com/hear9720/cat/")
 }
 
 #[tauri::command]
@@ -6640,7 +6625,7 @@ fn open_release_page(url: Option<String>) {
     let safe = if is_allowed_release_url(candidate) {
         candidate.trim()
     } else {
-        "https://github.com/qianyiai/KuroCat/releases/latest"
+        "https://github.com/hear9720/cat/releases/tag"
     };
     updater::open_url_in_browser(safe);
 }

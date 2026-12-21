@@ -4,12 +4,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use tauri::{AppHandle, Emitter};
 
-const OFFICIAL_API_LATEST: &str = "https://kurocat.org/releases/latest.json";
-const CNB_API_LATEST: &str = "https://cnb.cool/kurocat/KuroCat/-/git/raw/main/latest.json";
+// 离线版：所有更新源统一指向用户自己的 repo，不访问任何官方站点/CDN
+const OFFICIAL_API_LATEST: &str = "https://api.github.com/repos/hear9720/cat/releases/latest";
+const CNB_API_LATEST: &str = "https://api.github.com/repos/hear9720/cat/releases/latest";
 const REPO_API_LATEST: &str = "https://api.github.com/repos/hear9720/cat/releases/latest";
 const REPO_RELEASES_PAGE: &str = "https://github.com/hear9720/cat/releases/tag";
-const OFFICIAL_RELEASES_BASE: &str = "https://kurocat.org/releases";
-const CNB_RELEASES_BASE: &str = "https://cnb.cool/kurocat/KuroCat/-/releases/download";
+const OFFICIAL_RELEASES_BASE: &str = "https://github.com/hear9720/cat/releases/download";
+const CNB_RELEASES_BASE: &str = "https://github.com/hear9720/cat/releases/download";
 const GH_RELEASES_BASE: &str = "https://github.com/hear9720/cat/releases/download";
 const FIRST_RUN_MARKER_FILE: &str = ".first-run-pending";
 
@@ -710,12 +711,9 @@ fn resolve_changelog_url(rel: &GhRelease, latest_clean: &str) -> String {
 }
 
 fn normalize_release_tag(raw: &str) -> String {
-    let clean = raw.trim().trim_start_matches(['v', 'V']);
-    if clean.is_empty() {
-        String::new()
-    } else {
-        format!("v{}", clean)
-    }
+    // 保留 tag 原样：用户 repo 的 tag 是 "1.0.2"（无 v 前缀），不能强行加 v
+    let clean = raw.trim();
+    clean.to_string()
 }
 
 fn is_valid_https_download_url(url: &str) -> bool {
@@ -1858,8 +1856,35 @@ fn check_latest_update_inner(background: bool) -> Result<UpdateInfo, String> {
     Ok(info)
 }
 
+/// 离线版手动检查更新：只从用户自己的 GitHub repo 拉取，不碰官方镜像，不后台偷跑。
 pub fn check_latest_update() -> Result<UpdateInfo, String> {
-    Err("离线版不检查更新".to_string())
+    #[cfg(windows)]
+    let raw = fetch_json_from_url(
+        REPO_API_LATEST,
+        Some("Accept: application/vnd.github+json\r\nCache-Control: no-cache\r\n"),
+        winhttp_client::Timeouts {
+            resolve_ms: 5_000,
+            connect_ms: 5_000,
+            send_ms: 6_000,
+            receive_ms: 10_000,
+        },
+    )
+    .map_err(|e| format!("检查更新失败: {}", e))?;
+    #[cfg(not(windows))]
+    let raw = fetch_json_from_url(
+        REPO_API_LATEST,
+        "Accept: application/vnd.github+json",
+        "5",
+        "10",
+        false,
+    )
+    .map_err(|e| format!("检查更新失败: {}", e))?;
+    let rel: GhRelease = serde_json::from_str(&raw)
+        .map_err(|e| format!("解析最新版本信息失败: {}", e))?;
+    let install_kind = detect_install_kind();
+    let info = build_update_info_from_release(&rel, CURRENT_VERSION, install_kind);
+    store_cached_update_info(&info);
+    Ok(info)
 }
 
 fn check_latest_update_background() -> Result<UpdateInfo, String> {
@@ -2479,6 +2504,28 @@ pub fn start_background_update_checker(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn offline_repo_release_without_v_prefix_is_detected() {
+        let raw = r#"{
+          "tag_name":"1.0.2",
+          "html_url":"https://github.com/hear9720/cat/releases/tag/1.0.2",
+          "body":"test release",
+          "assets":[{
+            "name":"KuroCat.-1.0.2-x64-setup.exe",
+            "browser_download_url":"https://github.com/hear9720/cat/releases/download/1.0.2/KuroCat.-1.0.2-x64-setup.exe",
+            "size":8506746,
+            "digest":null,
+            "content_type":"application/octet-stream"
+          }]
+        }"#;
+        let rel: GhRelease = serde_json::from_str(raw).unwrap();
+        let info = build_update_info_from_release(&rel, "1.0.1", "windows-nsis");
+        assert!(info.has_update, "1.0.2 should be newer than 1.0.1");
+        assert_eq!(info.latest_version, "1.0.2");
+        assert!(info.download_url.as_deref().unwrap_or("").contains("hear9720/cat"));
+        assert!(info.download_url.as_deref().unwrap_or("").contains("x64-setup.exe"));
+    }
 
     #[test]
     fn semver_comparison_works() {

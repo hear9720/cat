@@ -63,7 +63,7 @@ function resolvePlazaAssetUrl(rawUrl: string | undefined, assetId: string | unde
     try {
       return new URL(plazaBaseUrl).origin;
     } catch {
-      return 'https://kurocat.org';
+      return 'http://127.0.0.1:0';
     }
   })();
   const clean = (rawUrl || '').trim();
@@ -441,7 +441,7 @@ export async function decodeOfflineAdoptCode(raw: string): Promise<PlazaAdoptPac
   return null;
 }
 
-export const DEFAULT_PLAZA_BASE_URL = 'https://kurocat.org/skins';
+export const DEFAULT_PLAZA_BASE_URL = 'http://127.0.0.1:0/skins';
 
 export function normalizePlazaBaseUrl(raw?: string | null): string {
   const clean = (raw || '').trim().replace(/\/+$/, '');

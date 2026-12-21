@@ -10,21 +10,8 @@ const MAX_SKILL_PACK_BYTES: usize = 2 * 1024 * 1024;
 const MAX_SKILL_STORAGE_BYTES: usize = 512 * 1024;
 const MAX_REMINDERS_PER_SKILL: usize = 8;
 
-/// Multi-source skill registry & package mirrors:
-/// 1. Official kurocat.org (Cloudflare edge cached)
-/// 2. Tencent Cloud CNB China mainland mirror (`skills-mirror` branch on `cnb.cool/kurocat/KuroCat`)
-/// 3. GitHub raw fallback (`qianyiai/KuroCat-Skills`)
-const SKILL_MIRRORS: &[(&str, &str)] = &[
-    ("kurocat.org", "https://kurocat.org/skills-cdn"),
-    (
-        "cnb.cool",
-        "https://cnb.cool/kurocat/KuroCat/-/git/raw/skills-mirror/dist",
-    ),
-    (
-        "github",
-        "https://raw.githubusercontent.com/qianyiai/KuroCat-Skills/main/dist",
-    ),
-];
+/// 离线版技能广场已禁用；以下镜像常量仅为死代码保留，统一指向本地空地址，不访问任何官方站点。
+const SKILL_MIRRORS: &[(&str, &str)] = &[("local", "http://127.0.0.1:0/skills-cdn")];
 
 const ALLOWED_PERMISSIONS: &[&str] = &[
     "activity.daily_stats",
@@ -511,7 +498,7 @@ fn build_builtin_cat_piano_meta() -> InstalledSkillMeta {
         ],
         name,
         tagline,
-        source_url: "https://github.com/qianyiai/KuroCat".to_string(),
+        source_url: "https://github.com/hear9720/cat".to_string(),
         icon_svg: BUILTIN_CAT_PIANO_ICON_SVG.to_string(),
         pack_sha256: crate::updater::sha256_hex(BUILTIN_CAT_PIANO_HTML.as_bytes()),
         installed_source: "builtin".to_string(),
@@ -1197,25 +1184,7 @@ pub fn install_skill_by_code(raw_code: &str) -> Result<SkillInstallResult, Strin
     let (meta, updated, installed) = commit_verified_skill_pack(entry, &raw_pack, &mirror_used)?;
     let _ = prune_cached_skill_updates_with(&installed);
 
-    #[cfg(not(test))]
-    {
-        let ping_id = meta.id.clone();
-        let ping_code = meta.code.clone();
-        let _ = std::thread::Builder::new()
-            .name("kuro-skill-dl-ping".to_string())
-            .spawn(move || {
-                let body = serde_json::json!({
-                    "targetType": "skill",
-                    "id": ping_id,
-                    "shortCode": ping_code,
-                })
-                .to_string();
-                crate::updater::post_json_fire_and_forget(
-                    "https://kurocat.org/api/v1/adopts",
-                    &body,
-                );
-            });
-    }
+    // 离线版：不向任何官方服务上报
 
     Ok(SkillInstallResult {
         skill: meta,

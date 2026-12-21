@@ -170,7 +170,7 @@ const obsKnittingChannel: BroadcastChannel | null =
 
 // Wardrobe state (imported Plaza skins, 2D/3D custom parts, open characters & community KCA-XXXXXX accessories)
 let wardrobeState: WardrobeState = {
-  plazaBaseUrl: 'https://kurocat.org/skins',
+  plazaBaseUrl: 'http://127.0.0.1:0/skins',
   activeAccessories: createEmptyLoadout(),
   activeAssetSkinId: null,
   importedSkins: [],
@@ -626,7 +626,7 @@ function ensureObsWardrobeAssetsLoaded(activeBreedId: string): void {
 
 function applyIncomingWardrobeState(next: WardrobeState, triggerApply: boolean): void {
   wardrobeState = {
-    plazaBaseUrl: next.plazaBaseUrl || 'https://kurocat.org/skins',
+    plazaBaseUrl: next.plazaBaseUrl || 'http://127.0.0.1:0/skins',
     activeAccessories: next.activeAccessories || createEmptyLoadout(),
     activeAssetSkinId: next.activeAssetSkinId ?? null,
     importedSkins: Array.isArray(next.importedSkins) ? next.importedSkins : [],

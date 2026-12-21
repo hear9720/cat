@@ -1732,7 +1732,7 @@ let appliedCatSkin: CatSkinConfig | null = null;
 
 // Wardrobe state (locally imported plaza skins, 2D/3D custom parts & 2D/3D accessories)
 let wardrobeState: WardrobeState = {
-  plazaBaseUrl: 'https://kurocat.org/skins',
+  plazaBaseUrl: 'http://127.0.0.1:0/skins',
   activeAccessories: createEmptyLoadout(),
   activeAssetSkinId: null,
   importedSkins: [],
@@ -7480,7 +7480,7 @@ function openUpdateChangelogUrl(): void {
   const url =
     latestUpdateInfo?.changelogUrl ||
     latestUpdateInfo?.releaseUrl ||
-    'https://github.com/qianyiai/KuroCat/releases/latest';
+    'https://github.com/hear9720/cat/releases/tag';
   if (isTauriRuntime) {
     void invoke('open_release_page', { url });
   } else {

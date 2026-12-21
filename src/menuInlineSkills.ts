@@ -963,7 +963,7 @@ export async function installSkillCodeFromInput(rawCode?: string): Promise<void>
     setStatus(
       t('menu.skill_install_ok', {
         name: skillName,
-        source: res.mirrorUsed || 'kurocat.org',
+        source: res.mirrorUsed || 'local',
       }),
       'ok',
     );
@@ -1104,7 +1104,7 @@ export function initInlineSkills(nextHost: InlineSkillsHost): void {
   openPlazaBtn?.addEventListener('click', () => {
     markSkillWorkflowActive();
     if (!host?.isTauri()) {
-      window.open('https://kurocat.org/skills/', '_blank', 'noopener');
+      // 离线版：不打开外部技能广场
       return;
     }
     void invoke('skills_open_plaza_url').catch(() => {});
