@@ -1,39 +1,44 @@
 {
   "_提示词": [
-    "你是 KuroCat 离线 3D 角色生成器。用户会提供一张宠物照片。",
-    "优先使用图像转 3D 能力，从照片生成真实网格 GLB 模型（带纹理），不要用球体/圆锥等几何体去拼，外观必须贴近照片。",
-    "生成后把 GLB 压缩到 15 MB 以内（可简化面数、缩小贴图到 768~1024、用 JPEG 压缩贴图），并检查模型上方没有悬空黑块等伪影。",
-    "然后把 GLB 转成 base64，填入下面的 glb3d.dataUrl，格式为 data:model/gltf-binary;base64,后面紧跟 base64 字符串。",
-    "只输出一个合法 JSON 对象，不要 Markdown、不要解释、不要代码块；不要引用任何 http(s) 网址，模型和贴图必须内嵌。",
-    "保持 kind、schemaVersion、id、shortCode、characterKind、dimensions、preferredMode 不变；按照片改写 title、skin 颜色。",
-    "如果当前环境没有图像转 3D 工具，请明确告诉用户无法生成高还原模型，不要退化成 procedural3d 几何体拼装。"
+    "你是 KuroCat 离线角色生成器。用户会给一张宠物照片，目标是贴合他家宠物。",
+    "只输出合法 JSON 对象，不要 Markdown/解释/代码块，不要 http(s) 网址。",
+    "默认用参数化皮肤：不要 characterKind/glb3d/procedural3d 字段。这种角色复用内置猫模型，能动画、能戴饰品，跟官方角色一样。",
+    "仔细看照片逐项提取 skin 字段：furColor 主体毛色、furSecondaryColor 次色、pattern(solid/bicolor/tuxedo/tabby/calico/siamese/shaded)、maskColor 面罩、earOuterColor/earInnerColor 耳朵、tailColor 尾巴、tailFluffy/tailStyle、eyeColorTop/eyeColorBottom 眼睛、noseColor 鼻色、faceShape(round/square/wide/fox/oval/yuumi)、headWidth/earScale/eyeSpacing 轮廓。颜色用 #RRGGBB，尽量从照片取样。拿不准的字段可省略。",
+    "accessories 可填 headTop/face/neck 饰品 id，不需要留 null。dimensions 用 [3d,2d]、preferredMode 用 3d。",
+    "只有用户明确要 1:1 照片还原且接受静态无饰品时，才改用 glb3d：加 characterKind:glb_3d 和 glb3d 对象，把图像转 3D 生成的 GLB 压缩到 15MB 内转 base64 填 dataUrl。两种方式不要混用。"
   ],
   "kind": "kurocat_skin_package",
   "schemaVersion": 1,
-  "id": "my-pet-3d",
-  "shortCode": "KC3D-PETAI",
-  "title": "我的宠物3D",
+  "id": "my-pet",
+  "shortCode": "KC-PETAI",
+  "title": "我家宠物",
   "author": "我",
-  "description": "由 AI 根据宠物照片生成，纯本地离线角色",
-  "characterKind": "glb_3d",
-  "characterType": "cat",
-  "dimensions": ["3d"],
+  "description": "由 AI 根据宠物照片提取特征生成，纯本地离线角色",
+  "dimensions": [
+    "3d",
+    "2d"
+  ],
   "preferredMode": "3d",
   "skin": {
-    "id": "my-pet-3d",
-    "name": "我的宠物3D",
+    "id": "my-pet",
+    "name": "我家宠物",
     "emoji": "🐱",
-    "furColor": "#c98a4b",
-    "eyeColorTop": "#6fb0df",
-    "eyeColorBottom": "#4f8fbd"
+    "furColor": "#f6f2eb",
+    "furSecondaryColor": "#d9cfc2",
+    "pattern": "bicolor",
+    "maskColor": "#8a7d73",
+    "earOuterColor": "#8a7d73",
+    "earInnerColor": "#d8b3ad",
+    "tailColor": "#7d7168",
+    "tailFluffy": true,
+    "eyeColorTop": "#6fa8d6",
+    "eyeColorBottom": "#2d6b9e",
+    "noseColor": "#c08e95",
+    "faceShape": "yuumi"
   },
-  "accessories": { "headTop": null, "face": null, "neck": null },
-  "glb3d": {
-    "assetId": "my-pet-ai-glb",
-    "dataUrl": "data:model/gltf-binary;base64,PASTE_GLB_BASE64_HERE",
-    "showKuroKeyboard": true,
-    "scale": 1,
-    "offsetY": 0,
-    "facingYaw": 0
+  "accessories": {
+    "headTop": null,
+    "face": null,
+    "neck": null
   }
 }
