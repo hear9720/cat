@@ -604,6 +604,17 @@ html.win7-ulw-mode .floating-side-menu {
   flex-shrink: 0;
 }
 
+.update-hint {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  color: var(--muted-foreground, rgba(255, 255, 255, 0.6));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .footer-btn {
   display: inline-flex;
   align-items: center;

@@ -6629,6 +6629,7 @@ fn is_allowed_release_url(url: &str) -> bool {
         return false;
     }
     u.starts_with("https://github.com/qianyiai/KuroCat/")
+        || u.starts_with("https://github.com/hear9720/cat/")
         || u.starts_with("https://kurocat.org/")
         || u.starts_with("https://cnb.cool/kurocat/KuroCat/")
 }
