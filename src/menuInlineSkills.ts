@@ -99,7 +99,7 @@ const LOCAL_SKILL_TEMPLATE = JSON.stringify(
       '可用通道：sway左右摆(-1..1)、crouch下蹲(0..1)、lean前后(-1..1)、tilt歪头(-1..1)、ears耳朵(-1..1)、tail尾巴(-1..1)、gazeX/gazeY视线(-1..1)、pawL/pawR爪子偏移([x,y]各-1..1)。数值超出会自动钳制，时长200~30000毫秒，关键帧最多512个。可用 KuroSkill.pet.stopClip() 提前停止。',
       '隐私模式、钓鱼/喂猫条/钢琴/猫咖进行中 clip 不会执行；新 clip 覆盖旧 clip，未声明的通道保持自然动画。',
       'manifest.permissions 只能从 storage.local、pet.react、pet.snapshot、pet.meta、pet.memory、activity.daily_stats、system.status、pet.reminder、image.export、file.local 中选，不允许 system.shell。',
-      '保持 schemaVersion、apiVersion、minClientVersion、code 前缀不变；改写 id、manifest 里的名称/介绍/权限，以及 bundleHtml。',
+      'minClientVersion 必须写 "1.0.0"（当前离线版从 1.0.0 起，写 5.2.5 会导入失败）；保持 schemaVersion、apiVersion、code 前缀不变；改写 id、manifest 里的名称/介绍/权限，以及 bundleHtml。',
       '如果希望导入后不弹窗、宠物直接做动作，在 manifest.autoRun 写动作名（如 "dianyao"）；若是自定义 clip，则在 manifest.autoRunClip 写完整 clip 对象，导入后直接播放不弹窗。',
       '想让技能在悬浮快捷栏显示按钮，在 manifest.quickAction 声明：{icon:"⚡",title:"技能名",action:"动作名"} 或 {icon:"⚡",title:"技能名",clip:{...}}。icon 用最贴合技能含义的 emoji（钓鱼🎣、睡觉😴、旅游🌍等），title 是按钮悬停提示，action 是 pet.react 动作名或省略（省略则点击打开技能窗口）。导入后快捷栏自动出现该图标按钮，无需改客户端代码。',
       '不要引用任何外部网址、CDN 或远程脚本；所有 HTML/CSS/JS 都写在 bundleHtml 字符串里。',
@@ -110,7 +110,7 @@ const LOCAL_SKILL_TEMPLATE = JSON.stringify(
     code: 'KCS-MY-SKILL',
     version: '1.0.0',
     apiVersion: 1,
-    minClientVersion: '5.2.5',
+    minClientVersion: '1.0.0',
     author: '我',
     manifest: {
       name: { 'zh-CN': '我的本地技能' },
