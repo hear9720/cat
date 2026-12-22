@@ -230,6 +230,8 @@ pub struct SkillRegistryEntry {
     #[serde(default)]
     pub icon_svg: String,
     #[serde(default)]
+    pub quick_action: Option<serde_json::Value>,
+    #[serde(default)]
     pub window: SkillWindowSpec,
     #[serde(default, deserialize_with = "deserialize_localized_or_string")]
     pub changelog: BTreeMap<String, String>,
@@ -310,6 +312,8 @@ pub struct InstalledSkillMeta {
     pub tagline: BTreeMap<String, String>,
     pub source_url: String,
     pub icon_svg: String,
+    #[serde(default)]
+    pub quick_action: Option<serde_json::Value>,
     pub pack_sha256: String,
     pub installed_source: String,
     pub installed_at: u64,
@@ -500,6 +504,7 @@ fn build_builtin_cat_piano_meta() -> InstalledSkillMeta {
         tagline,
         source_url: "https://github.com/hear9720/cat".to_string(),
         icon_svg: BUILTIN_CAT_PIANO_ICON_SVG.to_string(),
+        quick_action: None,
         pack_sha256: crate::updater::sha256_hex(BUILTIN_CAT_PIANO_HTML.as_bytes()),
         installed_source: "builtin".to_string(),
         installed_at: now_unix_secs(),
@@ -995,6 +1000,7 @@ fn commit_verified_skill_pack(
         tagline: entry.tagline.clone(),
         source_url: entry.source_url.clone(),
         icon_svg: entry.icon_svg.clone(),
+        quick_action: entry.quick_action.clone(),
         pack_sha256: entry.pack_sha256.to_ascii_lowercase(),
         installed_source: mirror_used.to_string(),
         installed_at: now_unix_secs(),
@@ -1090,6 +1096,7 @@ pub fn install_local_skill_pack(raw_pack: &str) -> Result<SkillInstallResult, St
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_string();
+    let quick_action = manifest.get("quickAction").cloned();
     let window: SkillWindowSpec = manifest
         .get("window")
         .cloned()
@@ -1123,6 +1130,7 @@ pub fn install_local_skill_pack(raw_pack: &str) -> Result<SkillInstallResult, St
         tagline: read_map("tagline"),
         source_url: String::new(),
         icon_svg,
+        quick_action,
         pack_sha256: crate::updater::sha256_hex(raw_pack.as_bytes()),
         installed_source: "local-json".to_string(),
         installed_at: now_unix_secs(),
@@ -2234,6 +2242,7 @@ mod tests {
             pack_sha256: "a".repeat(64),
             pack_bytes: 1024,
             icon_svg: String::new(),
+            quick_action: None,
             window: SkillWindowSpec::default(),
             changelog: BTreeMap::new(),
         };
@@ -2356,6 +2365,7 @@ mod tests {
             pack_sha256: real_sha,
             pack_bytes: pack_json.len(),
             icon_svg: String::new(),
+            quick_action: None,
             window: SkillWindowSpec::default(),
             changelog: BTreeMap::new(),
         };
@@ -2459,6 +2469,7 @@ mod tests {
             tagline: BTreeMap::new(),
             source_url: String::new(),
             icon_svg: String::new(),
+            quick_action: None,
             pack_sha256: "0".repeat(64),
             installed_source: src.to_string(),
             installed_at: 100,

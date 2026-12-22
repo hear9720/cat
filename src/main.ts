@@ -503,23 +503,50 @@ let petQuickHoverPet = false;
 let petQuickMenuX = 0;
 let petQuickMenuY = 0;
 let petQuickLockedForMode = false;
+interface SkillQuickAction {
+  icon?: string;
+  title?: string;
+  action?: string;
+  clip?: unknown;
+}
+interface SkillWithQuick {
+  id: string;
+  enabled: boolean;
+  quickAction?: SkillQuickAction | null;
+}
+// 当前挂在 ⚡ 槽位的技能快捷动作（由技能 JSON 的 quickAction 声明，数据驱动）
+let quickSkillSlot: { skillId: string; config: SkillQuickAction } | null = null;
 let dianyaoSkillEnabled = false;
 
 async function refreshDianyaoSkillEnabled(): Promise<void> {
+  const btn = petQuickActionsEl?.querySelector<HTMLElement>('[data-quick="dance"]');
   try {
-    const list = await invoke<Array<{ id: string; enabled: boolean }>>('skills_list');
-    // 任何电摇类技能（内置/自定义/clip）启用都显示闪电按钮
-    const skill = list.find(
-      (s) => s.enabled && (s.id === 'pubg-dianyao-dance' || s.id.includes('dianyao')),
-    );
-    dianyaoSkillEnabled = Boolean(skill?.enabled);
-    // 技能关掉时，若当前正在电摇则不影响已触发的动画，但按钮立即隐藏
-    const btn = petQuickActionsEl?.querySelector<HTMLElement>('[data-quick="dance"]');
-    if (btn) btn.style.display = dianyaoSkillEnabled ? '' : 'none';
+    const list = await invoke<SkillWithQuick[]>('skills_list');
+    // 优先找声明了 quickAction 的启用技能（数据驱动），否则回退到内置电摇技能
+    const declared = list.find((s) => s.enabled && s.quickAction && (
+      typeof s.quickAction.icon === 'string' || typeof s.quickAction.action === 'string' || s.quickAction.clip
+    ));
+    const fallback = list.find((s) => s.enabled && s.id === 'pubg-dianyao-dance');
+    const chosen = declared ?? fallback;
+    if (chosen?.quickAction) {
+      quickSkillSlot = { skillId: chosen.id, config: chosen.quickAction };
+      if (btn) {
+        btn.textContent = chosen.quickAction.icon || '⚡';
+        btn.title = chosen.quickAction.title || '快捷技能';
+        btn.style.display = '';
+      }
+    } else {
+      quickSkillSlot = chosen ? { skillId: chosen.id, config: { icon: '⚡', title: '电摇', action: 'dianyao' } } : null;
+      if (btn) {
+        btn.textContent = '⚡';
+        btn.title = '⚡ 电摇';
+        btn.style.display = chosen ? '' : 'none';
+      }
+    }
+    dianyaoSkillEnabled = Boolean(chosen?.enabled);
   } catch {
-    // 读不到技能列表时保守隐藏
     dianyaoSkillEnabled = false;
-    const btn = petQuickActionsEl?.querySelector<HTMLElement>('[data-quick="dance"]');
+    quickSkillSlot = null;
     if (btn) btn.style.display = 'none';
   }
 }
@@ -614,10 +641,20 @@ function runPetQuickAction(action: string): void {
         }
       })();
       break;
-    case 'dance':
-      if (!dianyaoSkillEnabled) break;
-      triggerSkillPetReaction('dianyao', 6000);
+    case 'dance': {
+      if (!dianyaoSkillEnabled || !quickSkillSlot) break;
+      const qa = quickSkillSlot.config;
+      if (qa.clip) {
+        const clip = normalizePetClip(qa.clip);
+        if (clip) playSkillPetClip(clip);
+      } else if (qa.action) {
+        triggerSkillPetReaction(qa.action, 6000);
+      } else {
+        // 没声明 clip/action 时打开技能窗口
+        void invoke('skills_open_window', { id: quickSkillSlot.skillId }).catch(() => {});
+      }
       break;
+    }
     case 'menu':
       openContextMenu(petQuickMenuX, petQuickMenuY);
       break;

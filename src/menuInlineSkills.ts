@@ -27,6 +27,12 @@ export interface InstalledSkillMeta {
   tagline: Record<string, string>;
   sourceUrl: string;
   iconSvg: string;
+  quickAction?: {
+    icon?: string;
+    title?: string;
+    action?: string;
+    clip?: unknown;
+  } | null;
   packSha256: string;
   installedSource: string;
   installedAt: number;
@@ -95,6 +101,7 @@ const LOCAL_SKILL_TEMPLATE = JSON.stringify(
       'manifest.permissions 只能从 storage.local、pet.react、pet.snapshot、pet.meta、pet.memory、activity.daily_stats、system.status、pet.reminder、image.export、file.local 中选，不允许 system.shell。',
       '保持 schemaVersion、apiVersion、minClientVersion、code 前缀不变；改写 id、manifest 里的名称/介绍/权限，以及 bundleHtml。',
       '如果希望导入后不弹窗、宠物直接做动作，在 manifest.autoRun 写动作名（如 "dianyao"）；若是自定义 clip，则在 manifest.autoRunClip 写完整 clip 对象，导入后直接播放不弹窗。',
+      '想让技能在悬浮快捷栏显示按钮，在 manifest.quickAction 声明：{icon:"⚡",title:"技能名",action:"动作名"} 或 {icon:"⚡",title:"技能名",clip:{...}}。icon 用最贴合技能含义的 emoji（钓鱼🎣、睡觉😴、旅游🌍等），title 是按钮悬停提示，action 是 pet.react 动作名或省略（省略则点击打开技能窗口）。导入后快捷栏自动出现该图标按钮，无需改客户端代码。',
       '不要引用任何外部网址、CDN 或远程脚本；所有 HTML/CSS/JS 都写在 bundleHtml 字符串里。',
       '如果技能需要图片或模型，直接用 base64 data URL 内嵌，不要写 http(s) 地址；输出前检查 JSON 可解析、bundleHtml 不含占位符。',
     ].join('\n'),
