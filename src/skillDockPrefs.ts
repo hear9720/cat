@@ -346,9 +346,12 @@ export function removeCustomSkillDockSlot(skillId: string): Record<string, Persi
 export function supportsSkillDock(skill: { id?: string | null; permissions?: string[] }): boolean {
   const id = typeof skill?.id === 'string' ? skill.id : '';
   if (!id) return false;
+  // 离线版：所有已安装技能都支持 dock，用户导入的技能也能显示悬浮图标
   if (BUILTIN_SKILL_DOCK_IDS.has(id)) return true;
   const custom = loadCustomSkillDockSlots();
-  return Boolean(custom[id]);
+  if (custom[id]) return true;
+  // 已显式固定到 dock 的技能一律支持（覆盖用户导入的技能）
+  return isSkillPinnedToDock(id);
 }
 
 export function loadSkillDockPinnedMap(): Record<string, boolean> {

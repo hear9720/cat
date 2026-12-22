@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>绑骨模型验证</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>body{margin:0;background:#222;color:#eee;font-family:sans-serif}#info{position:absolute;top:8px;left:8px;z-index:2;font-size:13px;line-height:1.6}button{margin:2px;padding:4px 8px}</style>
+</head>
+<body>
+<div id="info">
+<div>AI GLB 自动绑骨验证 · <span id="status">加载中...</span></div>
+<button onclick="anim('head')">点头</button><button onclick="anim('tail')">摆尾</button>
+<button onclick="anim('wave')">挥手</button><button onclick="reset()">复位</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x2a2a2e);
+const cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,0.01,100); cam.position.set(1.4,1.1,1.8); cam.lookAt(0,0.4,0);
+const ren=new THREE.WebGLRenderer({antialias:true}); ren.setSize(innerWidth,innerHeight); document.body.appendChild(ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x444455,2.2));
+const dl=new THREE.DirectionalLight(0xffffff,1.5); dl.position.set(2,3,2); scene.add(dl);
+let bones={}, rest={};
+new GLTFLoader().load('rigged-test.glb',(g)=>{
+  scene.add(g.scene);
+  g.scene.traverse(o=>{ if(o.isBone){bones[o.name]=o; rest[o.name]={x:o.rotation.x,y:o.rotation.y,z:o.rotation.z};} });
+  document.getElementById('status').textContent='已加载 · 骨骼: '+Object.keys(bones).length;
+  (function loop(){requestAnimationFrame(loop); ren.render(scene,cam);})();
+},undefined,e=>document.getElementById('status').textContent='加载失败: '+e.message);
+window.reset=reset; window.anim=anim;
+function reset(){for(const n in bones){const r=rest[n];bones[n].rotation.set(r.x,r.y,r.z);}}
+function anim(kind){
+  reset();
+  const t0=performance.now();
+  const bone=kind==='head'?bones.head:kind==='tail'?bones.tail:bones.rightUpperArm;
+  if(!bone){document.getElementById('status').textContent='骨骼缺失: '+kind;return;}
+  const r=rest[bone.name];
+  (function step(){const t=(performance.now()-t0)/1000;if(t>1.5){reset();return;}
+    const a=Math.sin(t*9)*0.35;
+    if(kind==='head') bone.rotation.z=r.z+a;
+    else if(kind==='tail') bone.rotation.y=r.y+a;
+    else bone.rotation.x=r.x+a;
+    requestAnimationFrame(step);
+  })();
+}
+</script>
+</body></html>

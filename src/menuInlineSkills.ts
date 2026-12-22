@@ -1041,8 +1041,11 @@ export function initInlineSkills(nextHost: InlineSkillsHost): void {
         // 离线技能可在 manifest.autoRun 里声明导入即执行的动作，不打开技能窗口
         try {
           const parsed = JSON.parse(raw) as {
+            id?: string;
             manifest?: { autoRun?: string; autoRunClip?: unknown };
           };
+          // 导入的技能默认固定到悬浮 dock，确保用户自己导入的技能也有图标
+          if (parsed.id) setSkillPinnedToDock(parsed.id, true);
           const autoRun = parsed.manifest?.autoRun?.trim();
           if (autoRun) {
             await invoke('skill_trigger_pet_action', { action: autoRun });

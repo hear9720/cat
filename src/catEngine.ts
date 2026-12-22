@@ -6305,10 +6305,11 @@ export class KuroCatEngine {
       const d = this.dianyaoAmount;
       const reach = (0.5 + 0.5 * Math.max(0, thrust)) * d;
       if (paw.side === 'left') {
-        // 左爪横在胸前（往下移到胸口），不再抬到鼻子前
-        paw.target = { x: headPt.x + 6 + thrust * 14 * d, y: headPt.y + 22 };
+        // 左爪 = 横杠：y 固定胸口，只沿 x 横向微摆
+        paw.target = { x: headPt.x + 20, y: headPt.y + 20 };
       } else {
-        paw.target = { x: headPt.x - 2 + reach * 6, y: headPt.y + 22 - thrust * 34 * d };
+        // 右爪 = 竖劈：x 固定另一侧，只沿 y 大幅上下
+        paw.target = { x: headPt.x - 12, y: headPt.y + 18 - thrust * 34 * d };
       }
     } else if (this.cheerAmount > 0.08 && !heldKey && paw.mode !== 'mouse') {
       paw.mode = 'cheer';
