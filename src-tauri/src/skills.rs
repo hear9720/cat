@@ -323,7 +323,9 @@ pub struct InstalledSkillMeta {
 
 pub const BUILTIN_CAT_PIANO_ID: &str = "cat-piano";
 pub const BUILTIN_CAT_PIANO_CODE: &str = "KCS-CAT-PIANO";
-const BUILTIN_DEFAULT_SKILL_IDS: &[&str] = &[BUILTIN_CAT_PIANO_ID];
+pub const BUILTIN_CAT_CAFE_ID: &str = "cat-cafe";
+pub const BUILTIN_CAT_CAFE_CODE: &str = "KCS-CAT-CAFE";
+const BUILTIN_DEFAULT_SKILL_IDS: &[&str] = &[BUILTIN_CAT_PIANO_ID, BUILTIN_CAT_CAFE_ID];
 
 const BUILTIN_CAT_PIANO_ICON_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="rgba(245,206,128,0.18)"/><path d="M7.5 4v9.5M12 4v9.5M16.5 4v9.5"/><rect x="6.1" y="4" width="2.8" height="8.2" rx="0.7" fill="currentColor" stroke="none"/><rect x="10.6" y="4" width="2.8" height="8.2" rx="0.7" fill="currentColor" stroke="none"/><rect x="15.1" y="4" width="2.8" height="8.2" rx="0.7" fill="currentColor" stroke="none"/><path d="M9.7 13.5V20M14.3 13.5V20"/></svg>"#;
 
@@ -431,6 +433,332 @@ const BUILTIN_CAT_PIANO_HTML: &str = r#"<!doctype html>
 </body>
 </html>"#;
 
+const BUILTIN_CAT_CAFE_ICON_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 10h11v5.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 15.5V10z" fill="rgba(245,184,108,0.22)"/>
+  <path d="M16 11.5h2a2.5 2.5 0 0 1 0 5h-2"/>
+  <path d="M4 21h14"/>
+  <path d="M8.2 7c0-1.1.9-1.5.9-2.6"/>
+  <path d="M12.2 7c0-1.1.9-1.5.9-2.6"/>
+</svg>"#;
+
+const BUILTIN_CAT_CAFE_HTML: &str = r#"<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KuroCat Cat Café · 咖啡单与拉花图鉴</title>
+    <style>
+:root {
+  color-scheme: dark;
+  --bg: #17110d;
+  --card: #221811;
+  --border: rgba(242, 198, 125, 0.28);
+  --ink: #fff6e8;
+  --muted: #cbb499;
+  --accent: #f59e0b;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  background: radial-gradient(circle at top, #2a1d14 0%, var(--bg) 72%);
+  color: var(--ink);
+  min-height: 100vh;
+  padding: 14px;
+}
+
+.cafe-card {
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cafe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.cafe-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin-bottom: 6px;
+}
+
+h1 {
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.cafe-sub {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.cat-avatar-box {
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: rgba(255, 245, 230, 0.06);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.cat-avatar-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cat-fallback {
+  font-size: 28px;
+}
+
+.guide-box {
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(255, 244, 228, 0.04);
+  border: 1px solid rgba(242, 198, 125, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: #eedcc4;
+}
+
+.guide-row b {
+  color: #fde68a;
+}
+
+.menu-section {
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fde6be;
+  margin-bottom: 10px;
+}
+
+.menu-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: #c6f432;
+  background: rgba(198, 244, 50, 0.12);
+  border: 1px solid rgba(198, 244, 50, 0.35);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.drink-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.drink-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 9px;
+  border-radius: 11px;
+  background: rgba(255, 244, 230, 0.05);
+  border: 1px solid rgba(255, 236, 208, 0.1);
+}
+
+.drink-item.has-art {
+  border-color: rgba(245, 184, 108, 0.38);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.drink-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.drink-art-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #fbbf24;
+  white-space: nowrap;
+}
+
+.drink-note {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+</style>
+  </head>
+  <body>
+    <main class="cafe-card">
+      <header class="cafe-head">
+        <div>
+          <span class="cafe-pill">KCS-CAT-CAFE · 3D 透明吧台</span>
+          <h1 id="cafe-title">猫猫咖啡厅配方图鉴</h1>
+          <p id="cafe-sub" class="cafe-sub">在右键「互动」→「✨ 互动技能」里直接点「猫猫咖啡厅」即可进入 3D 桌面吧台</p>
+        </div>
+        <div class="cat-avatar-box">
+          <img id="cat-snap" alt="Active KuroCat" hidden />
+          <span id="cat-fallback" class="cat-fallback">☕</span>
+        </div>
+      </header>
+
+      <section class="guide-box">
+        <div class="guide-row"><b>🪑 挂机手冲：</b>进入 3D 吧台后小猫自动慢享磨豆 → 手冲 → 拉花 → 出杯，打字轻度加速。</div>
+        <div class="guide-row"><b>🎨 介入拉花：</b>带 🎨 的 5 款饮品拉花时点杯子或「🎨 拉花」按钮，放大亲手画并印到 3D 杯面。</div>
+        <div class="guide-row"><b>😋 点杯品尝：</b>做好的咖啡自动摆到右侧木托盘（最多 3 杯），点哪杯小猫就端起喝哪杯，喝完继续做。</div>
+      </section>
+
+      <section class="menu-section">
+        <div class="menu-head">
+          <span id="menu-heading">12 款特调饮品（含 5 款招牌拉花）</span>
+          <span class="menu-tag">100% 离线</span>
+        </div>
+        <div id="drink-grid" class="drink-grid"></div>
+      </section>
+    </main>
+    <script>
+(function () {
+  const DRINKS = [
+    { emoji: '🐾', zh: '猫爪厚乳拿铁', en: 'Cat-Paw Latte', artZh: '🎨 肉垫猫爪', artEn: '🎨 Paw Art', noteZh: '绵密厚乳配小肉垫拉花', noteEn: 'Velvety milk with paw art' },
+    { emoji: '🍵', zh: '小黑猫抹茶', en: 'KuroCat Matcha', artZh: '🎨 小黑猫', artEn: '🎨 KuroCat', noteZh: '宇治微苦抹茶配荧光眼小黑猫', noteEn: 'Uji matcha with KuroCat face' },
+    { emoji: '🍓', zh: '草莓云朵奶盖', en: 'Strawberry Cloud', artZh: '🎨 双层甜心', artEn: '🎨 Sweet Heart', noteZh: '酸甜鲜草莓配双层奶泡爱心', noteEn: 'Berry foam layered heart' },
+    { emoji: '🌼', zh: '桂花燕麦拿铁', en: 'Osmanthus Oat', artZh: '🎨 金桂郁金香', artEn: '🎨 Tulip Art', noteZh: '三层咖啡郁金香撒金色桂花', noteEn: '3-tier tulip & osmanthus' },
+    { emoji: '🌙', zh: '星夜限定猫猫特调', en: 'Midnight Special', artZh: '🎨 星月猫咪', artEn: '🎨 Star Moon', noteZh: '隐藏限定弯月星光小猫拉花', noteEn: 'Secret star & crescent cat' },
+    { emoji: '🧊', zh: '早八冰美式', en: '8AM Iced Americano', artZh: '', artEn: '', noteZh: '一口清醒，灵魂瞬间开机', noteEn: 'Crisp wake-up espresso' },
+    { emoji: '🍫', zh: '焦糖布丁热可可', en: 'Caramel Hot Cocoa', artZh: '', artEn: '', noteZh: '冬夜窝沙发必备的暖甜', noteEn: 'Rich cozy winter cocoa' },
+    { emoji: '🌊', zh: '海盐芝士冷萃', en: 'Sea-Salt Cold Brew', artZh: '', artEn: '', noteZh: '微咸芝士奶盖碰撞冷萃香', noteEn: 'Savory cheese foam & brew' },
+    { emoji: '🍑', zh: '蜜桃乌龙气泡', en: 'Peach Oolong Fizz', artZh: '', artEn: '', noteZh: '咕嘟冒泡的清爽水蜜桃', noteEn: 'Sparkling white peach tea' },
+    { emoji: '🥥', zh: '生椰冰拿铁', en: 'Coconut Iced Latte', artZh: '', artEn: '', noteZh: '清甜厚椰乳，永远的神', noteEn: 'Sweet creamy coconut latte' },
+    { emoji: '🍰', zh: '提拉米苏摩卡', en: 'Tiramisu Mocha', artZh: '', artEn: '', noteZh: '可可粉撒满马斯卡彭奶霜', noteEn: 'Cocoa-dusted mascarpone' },
+    { emoji: '🧋', zh: '黑糖珍珠鲜奶', en: 'Brown Sugar Boba', artZh: '', artEn: '', noteZh: '软糯波霸配温热鲜奶', noteEn: 'Warm caramelized boba milk' },
+  ];
+
+  function renderDrinks(isEn) {
+    const grid = document.getElementById('drink-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    for (const d of DRINKS) {
+      const card = document.createElement('div');
+      card.className = 'drink-item' + (d.artZh ? ' has-art' : '');
+      const top = document.createElement('div');
+      top.className = 'drink-top';
+      const name = document.createElement('span');
+      name.textContent = d.emoji + ' ' + (isEn ? d.en : d.zh);
+      top.appendChild(name);
+      const artLabel = isEn ? d.artEn : d.artZh;
+      if (artLabel) {
+        const badge = document.createElement('span');
+        badge.className = 'drink-art-badge';
+        badge.textContent = artLabel;
+        top.appendChild(badge);
+      }
+      const note = document.createElement('div');
+      note.className = 'drink-note';
+      note.textContent = isEn ? d.noteEn : d.noteZh;
+      card.append(top, note);
+      grid.appendChild(card);
+    }
+  }
+
+  async function init() {
+    let isEn = false;
+    const api = window.KuroSkill;
+    try {
+      if (api && api.pet && typeof api.pet.getMeta === 'function') {
+        const meta = await api.pet.getMeta();
+        if (meta && typeof meta.locale === 'string' && !meta.locale.toLowerCase().startsWith('zh')) {
+          isEn = true;
+        }
+        const titleEl = document.getElementById('cafe-title');
+        if (titleEl && meta && meta.catName) {
+          titleEl.textContent = isEn
+            ? meta.catName + "'s Cat Café Menu"
+            : meta.catName + ' 的猫猫咖啡单';
+        }
+      }
+    } catch {
+      // fallback default locale
+    }
+
+    if (isEn) {
+      const subEl = document.getElementById('cafe-sub');
+      const headEl = document.getElementById('menu-heading');
+      if (subEl) {
+        subEl.textContent = 'Click Cat Café inside Interact → Skills to launch the seamless 3D desktop counter.';
+      }
+      if (headEl) {
+        headEl.textContent = '12 Specialty Drinks (5 Signature Latte Arts)';
+      }
+    }
+
+    renderDrinks(isEn);
+
+    try {
+      if (api && api.pet && typeof api.pet.captureSnapshot === 'function') {
+        const snap = await api.pet.captureSnapshot();
+        const img = document.getElementById('cat-snap');
+        const fb = document.getElementById('cat-fallback');
+        if (snap && snap.dataUrl && img) {
+          img.src = snap.dataUrl;
+          img.hidden = false;
+          if (fb) fb.hidden = true;
+        }
+      }
+    } catch {
+      // ignore snapshot fallback
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    void init();
+  }
+})();
+</script>
+  </body>
+</html>
+"#;
+
 fn build_builtin_cat_piano_meta() -> InstalledSkillMeta {
     let mut name = BTreeMap::new();
     name.insert("zh-CN".to_string(), "猫猫钢琴厅".to_string());
@@ -518,6 +846,60 @@ fn build_builtin_cat_piano_meta() -> InstalledSkillMeta {
     }
 }
 
+
+fn build_builtin_cat_cafe_meta() -> InstalledSkillMeta {
+    let mut name = BTreeMap::new();
+    name.insert("zh-CN".to_string(), "猫猫咖啡厅".to_string());
+    name.insert("zh-TW".to_string(), "貓貓咖啡廳".to_string());
+    name.insert("en-US".to_string(), "Cat Café Barista".to_string());
+    name.insert("ja-JP".to_string(), "ねこカフェバリスタ".to_string());
+    name.insert("ko-KR".to_string(), "고양이 카페 바리스타".to_string());
+    name.insert("es-ES".to_string(), "Cafetería de Gatos".to_string());
+    name.insert("pt-BR".to_string(), "Cafeteria do Gato".to_string());
+    name.insert("ru-RU".to_string(), "Котокафе Бариста".to_string());
+    name.insert("de-DE".to_string(), "Katzen-Café Barista".to_string());
+    let mut tagline = BTreeMap::new();
+    tagline.insert("zh-CN".to_string(), "无缝切入 3D 透明木质吧台挂机手冲，5 款招牌拉花可放大亲手画，右侧 3 杯点哪杯喝哪杯".to_string());
+    tagline.insert("zh-TW".to_string(), "無縫切入 3D 透明木質吧台掛機手沖，5 款招牌拉花可放大親手畫，右側 3 杯點哪杯喝哪杯".to_string());
+    tagline.insert("en-US".to_string(), "Seamless 3D desktop café counter: idle pour-over, 5 interactive zoomed latte arts & 3 clickable cups to sip".to_string());
+    tagline.insert("ja-JP".to_string(), "3D透過カウンターで自動ハンドドリップ＆拡大ラテアート体験、右トレイの3杯をクリックで試飲".to_string());
+    tagline.insert("ko-KR".to_string(), "3D 투명 바 테이블 자동 핸드드립 · 5종 확대 라떼아트 · 오른쪽 3잔 클릭 시음".to_string());
+    tagline.insert("es-ES".to_string(), "Barra 3D transparente en tu escritorio: café automático, 5 artes latte interactivos y 3 tazas para beber".to_string());
+    tagline.insert("pt-BR".to_string(), "Balcão 3D transparente no desktop: preparo automático, 5 latte arts interativas e 3 xícaras clicáveis".to_string());
+    tagline.insert("ru-RU".to_string(), "Прозрачная 3D-кофейня на рабочем столе: автоприготовление, 5 латте-артов и 3 чашки для дегустации".to_string());
+    tagline.insert("de-DE".to_string(), "Transparente 3D-Desktop-Kaffeebar: entspanntes Aufbrühen, 5 interaktive Latte-Arts & 3 klickbare Tassen".to_string());
+    InstalledSkillMeta {
+        id: BUILTIN_CAT_CAFE_ID.to_string(),
+        code: BUILTIN_CAT_CAFE_CODE.to_string(),
+        version: "1.0.1".to_string(),
+        api_version: 1,
+        min_client_version: "1.0.0".to_string(),
+        author: "谦一".to_string(),
+        official: true,
+        enabled: true,
+        permissions: vec![
+            "pet.meta".to_string(),
+            "pet.snapshot".to_string(),
+            "storage.local".to_string(),
+        ],
+        name,
+        tagline,
+        source_url: "https://github.com/hear9720/cat".to_string(),
+        icon_svg: BUILTIN_CAT_CAFE_ICON_SVG.to_string(),
+        quick_action: None,
+        pack_sha256: crate::updater::sha256_hex(BUILTIN_CAT_CAFE_HTML.as_bytes()),
+        installed_source: "builtin".to_string(),
+        installed_at: now_unix_secs(),
+        window: SkillWindowSpec {
+            width: 460.0,
+            height: 640.0,
+            resizable: true,
+            min_width: 380.0,
+            min_height: 520.0,
+        },
+    }
+}
+
 fn build_builtin_cat_piano_package() -> SkillPackage {
     let meta = build_builtin_cat_piano_meta();
     SkillPackage {
@@ -538,6 +920,26 @@ fn build_builtin_cat_piano_package() -> SkillPackage {
     }
 }
 
+fn build_builtin_cat_cafe_package() -> SkillPackage {
+    let meta = build_builtin_cat_cafe_meta();
+    SkillPackage {
+        schema_version: 1,
+        id: meta.id.clone(),
+        code: meta.code.clone(),
+        version: meta.version.clone(),
+        api_version: meta.api_version,
+        min_client_version: meta.min_client_version.clone(),
+        manifest: serde_json::json!({
+            "id": meta.id,
+            "code": meta.code,
+            "name": meta.name,
+            "permissions": meta.permissions,
+            "sourceUrl": meta.source_url,
+        }),
+        bundle_html: BUILTIN_CAT_CAFE_HTML.to_string(),
+    }
+}
+
 fn ensure_default_builtins_unlocked(idx: &mut InstalledIndex) -> bool {
     let mut changed = false;
     // Permanent default built-in skill (`cat-piano`): always installed & enabled, never removable.
@@ -552,6 +954,11 @@ fn ensure_default_builtins_unlocked(idx: &mut InstalledIndex) -> bool {
         }
     } else {
         idx.skills.insert(0, build_builtin_cat_piano_meta());
+        changed = true;
+    }
+    // 内置咖啡技能（cat-cafe）：离线版默认随程序附带，新用户装了就有；可卸载/停用
+    if !idx.skills.iter().any(|s| s.id == BUILTIN_CAT_CAFE_ID) {
+        idx.skills.push(build_builtin_cat_cafe_meta());
         changed = true;
     }
     changed
@@ -1361,6 +1768,9 @@ pub fn load_skill_package(skill_id: &str) -> Result<SkillPackage, String> {
     };
     if clean == BUILTIN_CAT_PIANO_ID && meta.installed_source == "builtin" {
         return Ok(build_builtin_cat_piano_package());
+    }
+    if clean == BUILTIN_CAT_CAFE_ID && meta.installed_source == "builtin" {
+        return Ok(build_builtin_cat_cafe_package());
     }
     let raw = fs::read_to_string(pack_file_path(&clean))
         .map_err(|e| format!("读取本地技能包失败: {e}"))?;

@@ -977,12 +977,11 @@
             </section>
           </div>
 
-          <!-- Installed Skills Tiles (auto-hidden when 0 skills installed; matches Fishing/Treat tile UI) -->
-          <section class="inline-skills-section hidden" id="inline-skills-section">
+          <!-- 技能导入入口：始终显示，新用户即使没装任何技能也能自助导入 -->
+          <section class="inline-skills-section" id="inline-skills-import-section">
             <div class="inline-skills-head">
               <span class="card-title-group">
                 <span class="inline-skills-label" data-i18n="menu.section_skills">✨ 互动技能</span>
-                <span class="breed-count-badge" id="inline-skills-count">0</span>
               </span>
             </div>
             <div class="wardrobe-import-row">
@@ -991,6 +990,16 @@
               <input type="file" id="local-skill-json-file" accept=".json,application/json" class="hidden" />
             </div>
             <div class="wardrobe-status-msg hidden" id="inline-local-skill-status" role="status"></div>
+          </section>
+
+          <!-- Installed Skills Tiles (auto-hidden when 0 skills installed) -->
+          <section class="inline-skills-section hidden" id="inline-skills-section">
+            <div class="inline-skills-head">
+              <span class="card-title-group">
+                <span class="inline-skills-label">已安装技能</span>
+                <span class="breed-count-badge" id="inline-skills-count">0</span>
+              </span>
+            </div>
             <div class="interact-mode-grid inline-skills-grid" id="inline-skills-list"></div>
           </section>
 
