@@ -10382,14 +10382,14 @@ export class KuroCatEngine3D {
         const thrust = Math.sin(this.dianyaoPhase);
         const reach = (0.5 + 0.5 * Math.max(0, thrust)) * d;
         if (isLeft) {
-          // 左爪横置：从左侧横过胸前，x 跨度大、y 略低，形成"横杠"
+          // 左爪横在胸前（不是抬到脸前）：y 明显下移到胸口，x 横向展开当"横杠"
           this.tmpV1
-            .set(-0.05 + thrust * 0.10 * d, 0.12, 0.66 + reach * 0.14)
+            .set(-0.10 + thrust * 0.16 * d, -0.20, 0.62 + reach * 0.12)
             .applyMatrix4(this.headMount.matrixWorld);
         } else {
-          // 右爪竖劈：x 收在中心与左爪交叉，y 大幅上下、z 随突刺前推，形成"竖杠"
+          // 右爪在横杠上方做上下突刺，基准同样落在胸口高度
           this.tmpV1
-            .set(-0.02, 0.12 + thrust * 0.30 * d, 0.70 + reach * 0.22)
+            .set(-0.02, -0.20 + thrust * 0.28 * d, 0.68 + reach * 0.20)
             .applyMatrix4(this.headMount.matrixWorld);
         }
         paw.pos.lerp(this.tmpV1, approach(26, dt));
