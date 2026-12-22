@@ -1903,8 +1903,6 @@ fn emit_progress(app: &AppHandle, stage: &str, message: impl Into<String>, info:
 }
 
 pub fn open_url_in_browser(url: &str) {
-    let _ = url;
-    return;
     #[cfg(windows)]
     {
         use std::ptr::{null, null_mut};
@@ -2397,8 +2395,6 @@ fn install_macos_update(app: &AppHandle, info: &UpdateInfo) -> Result<(), String
 }
 
 pub fn perform_update_install(app: &AppHandle, info: UpdateInfo) -> Result<(), String> {
-    let _ = (app, info);
-    return Err("离线版不支持在线更新".to_string());
     if !info.has_update {
         emit_progress(
             app,

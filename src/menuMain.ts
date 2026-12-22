@@ -820,6 +820,8 @@ function renderFooterUpdateState(customLabel?: string, ready = false): void {
   if (btnCheckUpdateEl) {
     btnCheckUpdateEl.classList.toggle('update-ready', isReady);
     if (hasUpd && cachedUpdateInfo) {
+      // 有更新时按钮直接显示「立即更新」，让用户知道点一下就装
+      btnCheckUpdateEl.textContent = `立即更新 v${cachedUpdateInfo.latestVersion}`;
       const notesPreview =
         cachedUpdateInfo.releaseNotes && cachedUpdateInfo.releaseNotes.length > 0
           ? cachedUpdateInfo.releaseNotes.join('\n')
@@ -829,6 +831,7 @@ function renderFooterUpdateState(customLabel?: string, ready = false): void {
         ? `${verSpan}\n${notesPreview}`
         : `${verSpan} · ${t('menu.update_ready', { ver: cachedUpdateInfo.latestVersion })}`;
     } else {
+      btnCheckUpdateEl.textContent = '检查更新';
       btnCheckUpdateEl.title = `v${currentAppVersion}`;
     }
   }
