@@ -508,7 +508,10 @@ let dianyaoSkillEnabled = false;
 async function refreshDianyaoSkillEnabled(): Promise<void> {
   try {
     const list = await invoke<Array<{ id: string; enabled: boolean }>>('skills_list');
-    const skill = list.find((s) => s.id === 'pubg-dianyao-dance');
+    // 任何电摇类技能（内置/自定义/clip）启用都显示闪电按钮
+    const skill = list.find(
+      (s) => s.enabled && (s.id === 'pubg-dianyao-dance' || s.id.includes('dianyao')),
+    );
     dianyaoSkillEnabled = Boolean(skill?.enabled);
     // 技能关掉时，若当前正在电摇则不影响已触发的动画，但按钮立即隐藏
     const btn = petQuickActionsEl?.querySelector<HTMLElement>('[data-quick="dance"]');
